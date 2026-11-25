@@ -79,6 +79,7 @@ const getImage = (fabric: FabricListItem) => fabric.pictureUrl
     :get-image="getImage"
     :filter-params="filterParams"
     :has-active-filters="hasActiveFilters"
+    sticky-toolbar
     @select="(fabric) => emit('select', { id: fabric.id, name: fabric.name })"
     @reset-filters="clearFilters"
   >

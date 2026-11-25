@@ -33,9 +33,15 @@ const props = withDefaults(
     getImage?: (item: T) => string | undefined
     filterParams?: Record<string, string>
     hasActiveFilters?: boolean
+    stickyToolbar?: boolean
     pageSize?: number
   }>(),
-  { filterParams: () => ({}), hasActiveFilters: false, pageSize: 12 },
+  {
+    filterParams: () => ({}),
+    hasActiveFilters: false,
+    stickyToolbar: false,
+    pageSize: 12,
+  },
 )
 
 const emit = defineEmits<{
@@ -80,6 +86,11 @@ const resetCriteria = () => {
 <template>
   <div class="space-y-6">
     <ListToolbar
+      :class="
+        stickyToolbar
+          ? 'sticky top-0 z-20 bg-background/95 py-2 backdrop-blur'
+          : undefined
+      "
       v-model:search="searchInput"
       v-model:sort="sortModel"
       :placeholder="placeholder"

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { del, get, set } from 'idb-keyval'
 import type {
   CreateOptimizationPayload,
   PatternPieceDefaults,
@@ -22,6 +23,27 @@ const nextPieceKey = () => `optimization-piece-${++pieceSeq}`
 let fabricSeq = 0
 const nextFabricKey = () => `optimization-fabric-${++fabricSeq}`
 
+const STORAGE_DRAFT_KEY = 'adding_optimization_draft'
+
+interface OptimizationDraft {
+  pattern: SelectedItem | null
+  algorithmId: number | null
+  pieces: WizardPieceConfig[]
+  piecesPatternId: number | null
+  piecePoints: Record<number, PointMm[]>
+  fabricPool: PoolFabric[]
+  seamAllowanceCm: string
+  cuttingAllowanceCm: string
+}
+
+const updateSequence = (current: number, keys: string[], prefix: string) =>
+  keys.reduce((sequence, key) => {
+    const value = Number(key.slice(prefix.length))
+    return key.startsWith(prefix) && Number.isSafeInteger(value)
+      ? Math.max(sequence, value)
+      : sequence
+  }, current)
+
 export const fabricLabel = (f: PoolFabric) =>
   f.source === 'library' ? f.name : `${f.widthCm} × ${f.heightCm} cm`
 
@@ -34,7 +56,38 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
   const fabricPool = ref<PoolFabric[]>([])
   const seamAllowanceCm = ref('')
   const cuttingAllowanceCm = ref('')
+  const isHydrated = ref(false)
   const isSubmitted = ref(false)
+
+  watch(
+    [
+      pattern,
+      algorithmId,
+      pieces,
+      piecesPatternId,
+      piecePoints,
+      fabricPool,
+      seamAllowanceCm,
+      cuttingAllowanceCm,
+    ],
+    () => {
+      if (!isHydrated.value) return
+      const draft: OptimizationDraft = {
+        pattern: pattern.value,
+        algorithmId: algorithmId.value,
+        pieces: pieces.value,
+        piecesPatternId: piecesPatternId.value,
+        piecePoints: piecePoints.value,
+        fabricPool: fabricPool.value,
+        seamAllowanceCm: seamAllowanceCm.value,
+        cuttingAllowanceCm: cuttingAllowanceCm.value,
+      }
+      void set(STORAGE_DRAFT_KEY, JSON.parse(JSON.stringify(draft))).catch((error) => {
+        console.error('Error saving optimization draft to IndexedDB:', error)
+      })
+    },
+    { deep: true },
+  )
 
   const isDirty = computed(
     () =>
@@ -44,6 +97,45 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
 
   function markSubmitted() {
     isSubmitted.value = true
+  }
+
+  async function initFromIndexedDB() {
+    if (isHydrated.value) return
+
+    try {
+      const draft = await get<Partial<OptimizationDraft>>(STORAGE_DRAFT_KEY)
+      if (draft) {
+        pattern.value =
+          draft.pattern &&
+          typeof draft.pattern.id === 'number' &&
+          typeof draft.pattern.name === 'string'
+            ? draft.pattern
+            : null
+        algorithmId.value = typeof draft.algorithmId === 'number' ? draft.algorithmId : null
+        pieces.value = Array.isArray(draft.pieces) ? draft.pieces : []
+        piecesPatternId.value =
+          typeof draft.piecesPatternId === 'number' ? draft.piecesPatternId : null
+        piecePoints.value =
+          draft.piecePoints && typeof draft.piecePoints === 'object' ? draft.piecePoints : {}
+        fabricPool.value = Array.isArray(draft.fabricPool) ? draft.fabricPool : []
+        seamAllowanceCm.value = draft.seamAllowanceCm ?? ''
+        cuttingAllowanceCm.value = draft.cuttingAllowanceCm ?? ''
+        pieceSeq = updateSequence(
+          pieceSeq,
+          pieces.value.map((piece) => piece.key),
+          'optimization-piece-',
+        )
+        fabricSeq = updateSequence(
+          fabricSeq,
+          fabricPool.value.map((fabric) => fabric.key),
+          'optimization-fabric-',
+        )
+      }
+    } catch (error) {
+      console.error('Error reading optimization draft from IndexedDB:', error)
+    } finally {
+      isHydrated.value = true
+    }
   }
 
   // ---------- validation ----------
@@ -221,6 +313,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
   }
 
   function reset() {
+    isHydrated.value = false
     isSubmitted.value = false
     pattern.value = null
     algorithmId.value = null
@@ -230,6 +323,9 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
     fabricPool.value = []
     seamAllowanceCm.value = ''
     cuttingAllowanceCm.value = ''
+    void del(STORAGE_DRAFT_KEY).catch((error) => {
+      console.error('Error clearing optimization draft from IndexedDB:', error)
+    })
   }
 
   return {
@@ -240,6 +336,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
     fabricPool,
     seamAllowanceCm,
     cuttingAllowanceCm,
+    isHydrated,
     isDirty,
     isSubmitted,
     allowancesValid,
@@ -250,6 +347,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
     numberedPieces,
     piecesPerFabric,
     markSubmitted,
+    initFromIndexedDB,
     selectPattern,
     selectAlgorithm,
     initPieces,

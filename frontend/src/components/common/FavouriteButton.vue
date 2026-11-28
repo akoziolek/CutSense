@@ -21,7 +21,7 @@ const handleClick = () => {
     type="button"
     variant="ghost"
     size="icon"
-    class="h-9 w-9 border-2 hover:bg-brand-pink! hover:text-brand-pink-foreground cursor-pointer"
+    class="h-9 w-9 border-[1.5px] hover:bg-brand-pink! hover:text-brand-pink-foreground cursor-pointer"
     :aria-label="$t(isFavourite ? 'common.actions.favouriteRemove' : 'common.actions.favouriteAdd')"
     :aria-pressed="isFavourite"
     :aria-disabled="disabled"

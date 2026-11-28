@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Copy, Trash2 } from 'lucide-vue-next'
+import { Copy, Trash2, Info } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import SidebarThreadDirection from '@/components/spatial/sidebar/SidebarThreadDirection.vue'
 import PatternPiecePreview from '@/components/patterns/PatternPiecePreview.vue'
 import type { PieceImageSource, Point2D } from '@/types/geometry'
@@ -34,7 +35,8 @@ const quantityFields = [
 
 const onQuantity = (key: (typeof quantityFields)[number]['key'], raw: string | number) => {
   const parsed = parseInt(String(raw), 10)
-  const value = Number.isNaN(parsed) ? 0 : Math.min(MAX_PIECE_COPIES, Math.max(0, parsed))
+  if (Number.isNaN(parsed)) return
+  const value = Math.min(MAX_PIECE_COPIES, Math.max(0, parsed))
   emit('update', { [key]: value })
 }
 </script>
@@ -86,25 +88,44 @@ const onQuantity = (key: (typeof quantityFields)[number]['key'], raw: string | n
         </div>
       </div>
 
-      <div class="flex flex-col gap-4 md:flex-row xl:items-center xl:gap-8">
+      <div class="flex flex-col gap-4 md:flex-row xl:items-start xl:gap-8">
         <div class="shrink-0 space-y-2">
-          <h3 class="text-xs font-bold font-inter uppercase tracking-wider text-foreground">
-            {{ $t('optimizations.numberOfPieces') }}
-          </h3>
+          <div class="flex items-center gap-2">
+            <Copy class="h-4 w-4 text-foreground" />
+            <h3 class="text-xs font-bold font-inter uppercase tracking-wider text-foreground">
+              {{ $t('optimizations.numberOfPieces') }}
+            </h3>
+          </div>
           <div class="flex items-center gap-3 pt-0.5 text-xs sm:gap-4">
             <label
               v-for="field in quantityFields"
               :key="field.key"
               class="flex items-center gap-2 font-medium"
             >
-              <span class="text-muted-foreground">{{ $t(`patterns.${field.label}`) }}:</span>
+              <span class="text-muted-foreground">{{ $t(`patterns.${field.label}`) }}</span>
               <Input
                 type="number"
                 min="0"
                 :max="MAX_PIECE_COPIES"
                 :model-value="piece[field.key]"
-                class="h-8 w-14 border border-border bg-background text-center font-mono text-xs font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                @update:model-value="(v: string | number) => onQuantity(field.key, v)"
+                class="h-8 w-14 border border-border bg-background text-center font-mono text-xs font-semibold focus-visible:ring-2 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                @input="
+                  (e: Event) => {
+                    const target = e.target as HTMLInputElement
+                    const sanitized = target.value.replace(/[^0-9]/g, '')
+                    target.value = sanitized
+                    onQuantity(field.key, sanitized)
+                  }
+                "
+                @blur="
+                  (e: Event) => {
+                    const target = e.target as HTMLInputElement
+                    if (target.value === '') {
+                      emit('update', { [field.key]: 0 })
+                      target.value = String(piece[field.key])
+                    }
+                  }
+                "
               />
             </label>
           </div>
@@ -120,25 +141,49 @@ const onQuantity = (key: (typeof quantityFields)[number]['key'], raw: string | n
         <div class="hidden h-10 w-px shrink-0 self-center bg-border/60 xl:block" />
 
         <div
-          class="w-full max-w-[260px] shrink-0 space-y-2 [&_div.bg-card]:border-none [&_div.bg-card]:p-0 [&_div.bg-card]:shadow-none [&_div.border-b]:mb-2 [&_div.border-b]:border-b-0"
+          class="w-full max-w-[260px] shrink-0 space-y-3 [&_div.bg-card]:border-none [&_div.bg-card]:p-0 [&_div.bg-card]:shadow-none [&_div.border-b]:mb-2 [&_div.border-b]:border-b-0"
         >
           <SidebarThreadDirection
             :thread-angle="piece.direction"
             @update:thread-angle="(value: number) => emit('update', { direction: value })"
           />
-          <div class="flex items-center gap-2">
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <Label
+                :for="`two-way-${piece.key}`"
+                class="cursor-pointer text-xs font-medium text-muted-foreground"
+              >
+                {{ $t('optimizations.twoWay') }}
+              </Label>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger as-child>
+                    <button
+                      type="button"
+                      class="cursor-help text-muted-foreground transition-colors hover:text-foreground focus:outline-hidden"
+                    >
+                      <Info class="h-3.5 w-3.5" />
+                      <span class="sr-only">{{ $t('optimizations.twoWay') }}</span>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent
+                    side="bottom"
+                    align="start"
+                    :side-offset="8"
+                    class="max-w-[240px] text-pretty text-xs text-popover-foreground bg-popover/95 border border-border p-3 rounded-xl"
+                  >
+                    {{ $t('optimizations.allow180Rotation') }}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+
             <Switch
               :id="`two-way-${piece.key}`"
               :model-value="piece.twoWay"
               @update:model-value="(value: boolean) => emit('update', { twoWay: value })"
             />
-            <Label
-              :for="`two-way-${piece.key}`"
-              class="cursor-pointer text-xs font-medium"
-              :title="$t('optimizations.allow180Rotation')"
-            >
-              {{ $t('optimizations.twoWay') }}
-            </Label>
           </div>
         </div>
       </div>

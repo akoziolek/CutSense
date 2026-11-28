@@ -227,6 +227,14 @@
       "startFirst": "Start first",
       "addFirstFabric": "Add first",
       "addFirstPattern": "Add first"
+    },
+    "empty": {
+      "optimizationsTitle": "No saved optimizations yet",
+      "optimizationsDescription": "Run an optimization and save the result to find it here.",
+      "patternsTitle": "No patterns saved yet",
+      "patternsDescription": "Upload or scan a sewing pattern to reuse it across fabrics.",
+      "fabricsTitle": "No fabrics added yet",
+      "fabricsDescription": "Add your first fabric to start running layout optimizations."
     }
   },
   "fabrics": {
@@ -252,6 +260,7 @@
     "deletedDescription": "The fabric and its optimizations were deleted.",
     "uploadTitle": "Upload Fabric Photo",
     "configurationTitle": "Fabric Configuration",
+    "configurationDescription": "Verify the fabric outline, calibrate an edge dimension, and set grain direction.",
     "detailsTitle": "Fabric Details",
     "detectingOutline": "Detecting fabric outline from the photo...",
     "imageProcessError": "We couldn't process your image.",
@@ -301,7 +310,10 @@
     "deletedDescription": "The pattern and its optimizations were deleted.",
     "sourceTitle": "Pattern source",
     "configurationTitle": "Pattern configuration",
+    "configurationDescription": "Adjust piece outlines, calibrate an edge dimension, and rotate the photo.",
     "piecesTitle": "Detected pieces",
+    "piecesDescription": "Set normal and mirrored quantities and thread direction for each piece.",
+    "numberOfPiecesInfo": "Specify how many pieces to cut as drawn versus mirrored.",
     "detailsTitle": "Pattern details",
     "namePlaceholder": "e.g. Summer Dress Pattern",
     "size": "Size",
@@ -385,6 +397,9 @@
     "duplicatePiece": "Duplicate piece",
     "duplicatePieceDescription": "Duplicate piece with its own settings",
     "elements": "Optimization elements",
+    "elementsDescription": "Adjust piece copies, grain direction, and seam or cutting allowances.",
+    "strategyDescription": "Choose a nesting strategy balanced for speed and layout efficiency.",
+    "runEditableDescription": "Drag pieces on the canvas to fine-tune the layout before saving or exporting.",
     "executionTime": "Execution time",
     "expandPreview": "Expand to full width",
     "enterFabricSize": "Enter the fabric size to see a preview.",

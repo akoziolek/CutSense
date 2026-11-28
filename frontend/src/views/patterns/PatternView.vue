@@ -148,7 +148,7 @@ watch(
   <GridLayout>
     <div class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-6">
       <PageHeader
-        :title="pattern?.name ?? (isFetching ? '' : 'Pattern details')"
+        :title="pattern?.name ?? (isFetching ? '' : t('patterns.details'))"
         :full-width="true"
       >
         <template v-if="pattern && pattern.visibility === 'PUBLIC'" #title-extra>

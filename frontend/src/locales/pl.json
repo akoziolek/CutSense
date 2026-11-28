@@ -227,6 +227,14 @@
       "startFirst": "Uruchom pierwszą",
       "addFirstFabric": "Dodaj pierwszą",
       "addFirstPattern": "Dodaj pierwszy"
+    },
+    "empty": {
+      "optimizationsTitle": "Brak zapisanych optymalizacji",
+      "optimizationsDescription": "Uruchom optymalizację i zapisz wynik, aby znaleźć go tutaj.",
+      "patternsTitle": "Brak zapisanych wykrojów",
+      "patternsDescription": "Prześlij lub zeskanuj wykrój, aby używać go na różnych tkaninach.",
+      "fabricsTitle": "Brak dodanych tkanin",
+      "fabricsDescription": "Dodaj pierwszą tkaninę, aby uruchamiać optymalizacje układu."
     }
   },
   "fabrics": {
@@ -252,6 +260,7 @@
     "deletedDescription": "Tkanina i jej optymalizacje zostały usunięte.",
     "uploadTitle": "Prześlij zdjęcie tkaniny",
     "configurationTitle": "Konfiguracja tkaniny",
+    "configurationDescription": "Zweryfikuj kontur tkaniny, skalibruj wymiar krawędzi i ustaw kierunek nitki.",
     "detailsTitle": "Szczegóły tkaniny",
     "detectingOutline": "Wykrywanie konturu tkaniny ze zdjęcia...",
     "imageProcessError": "Nie udało się przetworzyć obrazu.",
@@ -301,7 +310,10 @@
     "deletedDescription": "Wykrój i jego optymalizacje zostały usunięte.",
     "sourceTitle": "Źródło wykroju",
     "configurationTitle": "Konfiguracja wykroju",
+    "configurationDescription": "Dopasuj kontury elementów, skalibruj wymiar krawędzi i obróć zdjęcie.",
     "piecesTitle": "Wykryte elementy",
+    "piecesDescription": "Określ liczbę sztuk zwykłych i odbitych oraz kierunek nitki dla elementów.",
+    "numberOfPiecesInfo": "Określ, ile sztuk wyciąć wprost z wykroju, a ile w odbiciu lustrzanym.",
     "detailsTitle": "Szczegóły wykroju",
     "namePlaceholder": "np. Wykrój letniej sukienki",
     "size": "Rozmiar",
@@ -384,6 +396,9 @@
     "duplicatePiece": "Duplikuj element",
     "duplicatePieceDescription": "Duplikuj element z własnymi ustawieniami",
     "elements": "Elementy optymalizacji",
+    "elementsDescription": "Dostosuj liczbę kopii, kierunek nitki oraz zapasy na szew i cięcie.",
+    "strategyDescription": "Wybierz strategię układania dopasowaną do czasu obliczeń i dokładności.",
+    "runEditableDescription": "Przeciągaj elementy na płótnie, aby ręcznie skorygować układ przed zapisem lub eksportem.",
     "executionTime": "Czas wykonania",
     "expandPreview": "Rozwiń na całą szerokość",
     "enterFabricSize": "Wpisz rozmiar tkaniny, aby zobaczyć podgląd.",

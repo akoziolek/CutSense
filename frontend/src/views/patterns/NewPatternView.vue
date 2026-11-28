@@ -24,6 +24,12 @@ const titles = computed(() => [
   t('patterns.piecesTitle'),
   t('patterns.detailsTitle'),
 ])
+const descriptions = computed<(string | undefined)[]>(() => [
+  t('patterns.uploadDescription'),
+  t('patterns.configurationDescription'),
+  t('patterns.piecesDescription'),
+  undefined,
+])
 
 const route = useRoute()
 const router = useRouter()
@@ -105,7 +111,12 @@ watch(
 
       <template v-else>
         <!-- TODO keep title at the top??, list overflowing behind the navigation -->
-        <PageHeader :title="titles[step - 1]" show-cancel @cancel="handleCancel">
+        <PageHeader
+          :title="titles[step - 1]"
+          :description="descriptions[step - 1]"
+          show-cancel
+          @cancel="handleCancel"
+        >
           <template #actions>
             <StepCounter :current-step="step" :total-steps="4" />
           </template>

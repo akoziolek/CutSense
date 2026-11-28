@@ -29,6 +29,7 @@ import {
   ArrowUp,
   Shirt,
   AlertTriangle,
+  Info,
 } from 'lucide-vue-next'
 import { useOptimizationAddingStore } from '@/stores/addingOptimizationStore'
 import { login, useAuth } from '@/stores/authStore'
@@ -257,7 +258,7 @@ watch(
 
 <template>
   <GridLayout>
-    <div class="mx-auto w-full max-w-screen-2xl space-y-8 px-4 py-6 sm:px-12 sm:py-10 lg:px-14">
+    <div class="mx-auto w-full max-w-screen-2xl space-y-4 px-4 py-6 sm:px-12 sm:py-10 lg:px-14">
       <PageHeader
         :show-back="false"
       >
@@ -283,7 +284,7 @@ watch(
                       <DropdownMenuTrigger as-child>
                         <Button
                           variant="outline"
-                          class="h-9 px-4 gap-2 rounded-lg border border-foreground text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                          class="h-9 px-4 gap-2 rounded-lg border-[1.5px] text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
                           :disabled="isDownloadingPdf || isLayoutIncomplete"
                         >
                           <Loader2 v-if="isDownloadingPdf" class="h-4 w-4 animate-spin" />
@@ -301,7 +302,7 @@ watch(
                         >
                           <FileText class="h-4 w-4 shrink-0 mt-0.5" />
                           <div class="flex flex-col gap-0.5">
-                            <span class="font-medium leading-tight">
+                            <span class="font-medium font-inter leading-tight">
                               {{ t('optimizations.downloadPdfA4') }}
                             </span>
                             <span class="text-xs text-muted-foreground leading-snug">
@@ -316,7 +317,7 @@ watch(
                         >
                           <Maximize2 class="h-4 w-4 shrink-0 mt-0.5" />
                           <div class="flex flex-col gap-0.5">
-                            <span class="font-medium leading-tight">
+                            <span class="font-medium font-inter leading-tight">
                               {{ t('optimizations.downloadPdfActual') }}
                             </span>
                             <span class="text-xs text-muted-foreground leading-snug">
@@ -347,7 +348,7 @@ watch(
                       <Button
                         v-if="auth.user"
                         :disabled="isLayoutIncomplete"
-                        class="h-9 px-4 gap-2 rounded-lg border border-foreground text-foreground bg-brand-pink/50 hover:bg-brand-pink/80 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                        class="h-9 px-4 gap-2 rounded-lg border-[1.5px] text-foreground bg-brand-pink/50 hover:bg-brand-pink/80 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
                         @click="openSave"
                       >
                         <Save class="h-4.5 w-4.5" />
@@ -356,7 +357,7 @@ watch(
                       <Button
                         v-else
                         variant="outline"
-                        class="h-9 px-4 gap-2 rounded-lg border border-foreground text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs"
+                        class="h-9 px-4 gap-2 rounded-lg border-[1.5px] text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs"
                         @click="login(route.fullPath)"
                       >
                         <LogIn class="h-4.5 w-4.5" />
@@ -451,9 +452,32 @@ watch(
               class="w-full space-y-3"
             >
               <div class="flex items-center justify-between gap-3 min-h-7">
-                <h2 class="text-xl font-bold font-inter tracking-tight text-foreground">
-                  {{ t('optimizations.placementOfPieces') }}
-                </h2>
+                <div class="w-full flex items-center justify-between gap-2">
+                  <h2 class="text-xl font-bold font-inter tracking-tight text-foreground">
+                    {{ t('optimizations.placementOfPieces') }}
+                  </h2>
+                  <TooltipProvider v-if="!optimization.isSaved">
+                    <Tooltip>
+                      <TooltipTrigger as-child>
+                        <button
+                          type="button"
+                          class="cursor-help text-muted-foreground transition-colors hover:text-foreground focus:outline-hidden"
+                        >
+                          <Info class="h-4 w-4" />
+                          <span class="sr-only">{{ t('optimizations.placementOfPieces') }}</span>
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent
+                        side="bottom"
+                        align="end"
+                        :side-offset="8"
+                        class="max-w-[240px] text-pretty text-xs text-popover-foreground bg-popover/95 border border-border p-3 rounded-xl"
+                      >
+                        {{ t('optimizations.runEditableDescription') }}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
 
                 <span
                   v-if="isLayoutIncomplete"

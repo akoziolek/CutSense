@@ -25,21 +25,15 @@ const handleSubmit = () => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <p class="text-sm text-muted-foreground">
-      {{ $t('patterns.uploadDescription') }}
-    </p>
+  <main class="flex flex-col items-center px-3 pb-14">
+    <UploadFileCard v-model="selectedPhotos" :multiple="true" :max-size-mb="10" :max-files="10" />
 
-    <main class="flex flex-col items-center px-3 pb-14">
-      <UploadFileCard v-model="selectedPhotos" :multiple="true" :max-size-mb="10" :max-files="10" />
-
-      <FormFloatingActions
-        :cancel-label="$t('common.actions.cancel')"
-        :next-label="$t('common.actions.calibrate')"
-        :disabled="selectedPhotos.length === 0"
-        @cancel="emit('cancel')"
-        @next="handleSubmit"
-      />
-    </main>
-  </div>
+    <FormFloatingActions
+      :cancel-label="$t('common.actions.cancel')"
+      :next-label="$t('common.actions.calibrate')"
+      :disabled="selectedPhotos.length === 0"
+      @cancel="emit('cancel')"
+      @next="handleSubmit"
+    />
+  </main>
 </template>

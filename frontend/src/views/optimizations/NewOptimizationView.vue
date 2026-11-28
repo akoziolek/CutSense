@@ -94,7 +94,7 @@ const title = computed(
       </div>
 
       <template v-else>
-        <PageHeader :title="title" show-cancel @cancel="handleCancel">
+        <PageHeader :title="title" :description="description" show-cancel @cancel="handleCancel">
           <template #actions>
             <StepCounter :current-step="step" :total-steps="TOTAL_STEPS" />
           </template>

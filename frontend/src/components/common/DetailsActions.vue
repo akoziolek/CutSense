@@ -30,7 +30,7 @@ const emit = defineEmits<{
       <Button
         variant="ghost"
         size="icon"
-        class="h-9 w-9 border hover:bg-brand-grey! hover:text-foreground"
+        class="h-9 w-9 border-[1.5px] hover:bg-brand-grey! hover:text-foreground"
         :aria-label="$t('common.actions.actionsMenu')"
       >
         <EllipsisVertical class="w-5 h-5" />

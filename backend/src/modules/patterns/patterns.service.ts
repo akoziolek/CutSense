@@ -51,8 +51,11 @@ import { assertDateRange, likeTerm } from '../../common/utils/list-query.js';
 import { FavouriteStateDto } from '../../common/dto/favourite-state.dto.js';
 import { BulkDeleteResponseDto } from '../../common/dto/bulk-delete.dto.js';
 import { StoragePaths, StorageService } from '../storage/storage.service.js';
-import { NestingEngine } from '../optimizer-engine/nesting.engine.js';
-import type { EnginePiece } from '../optimizer-engine/optimizer-engine.types.js';
+import {
+  OPTIMIZER_ENGINE,
+  type EnginePiece,
+  type OptimizerEngine,
+} from '../optimizer-engine/optimizer-engine.types.js';
 import { resolveRequiredFabricWidthMm } from '../../common/geometry/shapes-geometry.js';
 import { PatternRatingDto } from './dto/pattern-rating.dto.js';
 import { AccessDeniedException } from '../../common/exceptions/access-denied.exception.js';
@@ -69,7 +72,8 @@ export class PatternsService {
     private readonly db: DrizzleDB,
     private readonly shapesEngineClient: ShapesEngineClient,
     private readonly storageService: StorageService,
-    private readonly nestingEngine: NestingEngine,
+    @Inject(OPTIMIZER_ENGINE)
+    private readonly nestingEngine: OptimizerEngine,
   ) {}
 
   async analyzePatternBoundary(
@@ -229,7 +233,11 @@ export class PatternsService {
     return this.db.transaction(async (tx) => {
       // the row lock serializes concurrent ratings so the aggregate stays correct
       const [pattern] = await tx
-        .select({ id: patterns.id, userId: patterns.userId, visibility: patterns.visibility })
+        .select({
+          id: patterns.id,
+          userId: patterns.userId,
+          visibility: patterns.visibility,
+        })
         .from(patterns)
         .where(eq(patterns.id, patternId))
         .for('update');
@@ -262,7 +270,12 @@ export class PatternsService {
         .set({ starCount: total, starAverage: average })
         .where(eq(patterns.id, patternId));
 
-      return { id: patternId, userRating: rating, starCount: total, starAverage: average };
+      return {
+        id: patternId,
+        userRating: rating,
+        starCount: total,
+        starAverage: average,
+      };
     });
   }
 
@@ -569,7 +582,7 @@ export class PatternsService {
       );
     }
   }
-  
+
   async getPatternTags(): Promise<PatternTagDto[]> {
     const tags = await this.db.query.tagsForPatterns.findMany({
       columns: { id: true, name: true },

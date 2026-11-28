@@ -9,6 +9,7 @@ import { PatternSize, PatternVisibility } from './dto/pattern.enum.js';
 import type { CreatePatternDto } from './dto/create-pattern.dto.js';
 import { ShapesEngineClient } from '../shapes-engine/shapes-engine.client.js';
 import { StorageService } from '../storage/storage.service.js';
+import { OPTIMIZER_ENGINE } from '../optimizer-engine/optimizer-engine.types.js';
 
 const patternRow = (overrides: Record<string, unknown> = {}) => ({
   id: 17,
@@ -102,6 +103,14 @@ describe('PatternsService', () => {
         {
           provide: StorageService,
           useValue: { uploadFile, deleteFile, generatePresignedUrls },
+        },
+        {
+          provide: OPTIMIZER_ENGINE,
+          useValue: {
+            run: vi.fn(),
+            calcMinimum: vi.fn(),
+            calculateStats: vi.fn(),
+          },
         },
       ],
     }).compile();

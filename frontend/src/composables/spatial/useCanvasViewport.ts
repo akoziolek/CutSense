@@ -123,6 +123,15 @@ export function useCanvasViewport(options: CanvasViewportOptions = {}) {
     }
   })
 
+  watch(
+    () => [containerSize.value.width, containerSize.value.height],
+    () => {
+      if (hasUserInteracted.value) {
+        canvasOffset.value = clampOffset(canvasOffset.value.x, canvasOffset.value.y)
+      }
+    },
+  )
+
   const handleWheel = (e: WheelEvent) => {
     e.preventDefault()
     hasUserInteracted.value = true

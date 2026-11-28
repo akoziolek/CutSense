@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useElementSize } from '@vueuse/core'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -85,6 +86,11 @@ const {
 
 const activeTab = ref('0')
 const isFabricSidebarCollapsed = ref(false)
+const placementPreviewRef = ref<HTMLElement | null>(null)
+const { height: placementPreviewHeight } = useElementSize(placementPreviewRef, {
+  width: 0,
+  height: 536,
+})
 const isSaveOpen = ref(false)
 const isEditOpen = ref(false)
 const isExpanded = ref(false)
@@ -170,7 +176,10 @@ watch(
 <template>
   <GridLayout>
     <div class="mx-auto w-full max-w-screen-2xl space-y-8 px-4 py-6 sm:px-12 sm:py-10 lg:px-14">
-      <PageHeader :title="groupName ?? t('optimizations.resultsTitle')" :show-back="false">
+      <PageHeader :show-back="false">
+        <span class="[word-spacing:0.15em]">
+          {{ groupName ?? t('optimizations.resultsTitle') }}
+        </span>
         <template #actions>
           <div class="flex flex-wrap items-center justify-end gap-2.5 font-inter">
             <DropdownMenu v-if="items.some((optimization) => optimization.wasSuccessful)">
@@ -225,7 +234,7 @@ watch(
             <template v-if="items.length && totals.wasSuccessful && !isSavedGroup && !allSaved">
               <Button
                 v-if="auth.user"
-                class="h-9 cursor-pointer gap-2 rounded-lg border border-foreground bg-brand-pink/50 px-4 font-medium text-foreground shadow-2xs hover:bg-brand-pink/80"
+                class="h-9 cursor-pointer gap-2 rounded-lg border-2 border-foreground bg-brand-pink/50 px-4 font-medium text-foreground shadow-2xs hover:bg-brand-pink/80"
                 @click="isSaveOpen = true"
               >
                 <Save class="h-4.5 w-4.5" />
@@ -277,8 +286,9 @@ watch(
           class="grid grid-cols-1 gap-4 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start"
         >
           <aside
-            class="flex h-auto w-full shrink-0 flex-col gap-2 rounded-md border border-muted bg-card p-3 shadow-xs transition-[width] lg:sticky lg:top-6 lg:mt-9 lg:h-[520px]"
-            :class="isFabricSidebarCollapsed ? 'lg:w-[70px]' : 'lg:w-60'"
+            class="flex h-auto w-full shrink-0 flex-col gap-2 rounded-md border border-muted bg-card p-3 shadow-xs lg:sticky lg:top-6 lg:mt-10 lg:h-[var(--placement-preview-height)]"
+            :style="{ '--placement-preview-height': `${placementPreviewHeight}px` }"
+            :class="isFabricSidebarCollapsed ? 'lg:w-[74px]' : 'lg:w-60'"
           >
             <div
               class="flex w-full shrink-0 items-center justify-between border-b border-border/60 pb-2.5 lg:h-8"
@@ -316,14 +326,18 @@ watch(
                 :value="String(i)"
                 :aria-label="fabricTitle(o, i)"
                 :title="fabricTitle(o, i)"
-                class="h-11 min-h-0 w-56 flex-none shrink-0 justify-start gap-2.5 rounded-lg border border-border/30 bg-muted/20 p-0 text-left text-foreground hover:bg-muted/40 data-[state=active]:border-brand-violet data-[state=active]:!bg-brand-violet/40 data-[state=active]:font-semibold data-[state=active]:text-foreground lg:w-full"
+                class="h-11 min-h-0 w-56 flex-none shrink-0 justify-start gap-2.5 overflow-hidden rounded-lg border border-border/30 bg-muted/20 p-0 text-left text-foreground hover:bg-muted/40 data-[state=active]:border-brand-violet data-[state=active]:!bg-brand-violet/40 data-[state=active]:font-semibold data-[state=active]:text-foreground"
+                :class="isFabricSidebarCollapsed ? 'lg:w-11' : 'lg:w-full'"
               >
-              <div class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/40 bg-muted">
+              <div
+                class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/40 bg-muted"
+              >
                 <AppImage
                   v-if="o.fabric.pictureUrl"
                   :src="o.fabric.pictureUrl"
                   :alt="o.fabric.name ?? fabricTitle(o, i)"
                   :show-message="false"
+                  class="size-full"
                   img-class="h-full w-full rounded-md object-cover"
                 />
                 <svg
@@ -331,7 +345,7 @@ watch(
                   :viewBox="`0 0 ${Math.max(o.fabric.widthMm, 1)} ${Math.max(o.fabric.lengthMm, 1)}`"
                   preserveAspectRatio="xMidYMid meet"
                   overflow="visible"
-                  class="block size-7"
+                  class="block size-5"
                   aria-hidden="true"
                 >
                   <rect
@@ -339,8 +353,8 @@ watch(
                     y="0"
                     :width="Math.max(o.fabric.widthMm, 1)"
                     :height="Math.max(o.fabric.lengthMm, 1)"
-                    class="fill-brand-violet/25 stroke-brand-violet"
-                    stroke-width="1.5"
+                    class="fill-brand-violet/30 stroke-foreground"
+                    stroke-width="2"
                     vector-effect="non-scaling-stroke"
                   />
                 </svg>
@@ -386,18 +400,20 @@ watch(
                       :message="t('optimizations.failedDescription')"
                       :code="t('common.errors.errorCode')"
                     />
-                    <OptimizationPreview
-                      v-else
-                      v-model:is-expanded="isExpanded"
-                      :fabric-shape="layouts[i]!.fabricBoundary"
-                      :pieces="layouts[i]!.pieces"
-                      :coordinate-origin-mm="layouts[i]!.coordinateOriginMm"
-                      :canvas-width-mm="layouts[i]!.widthMm"
-                      :canvas-height-mm="layouts[i]!.heightMm"
-                      :seam-allowance-mm="o.seamAllowanceMm"
-                      :cutting-allowance-mm="o.cuttingAllowanceMm"
-                      :photo-url="null"
-                    />
+                    <div v-else ref="placementPreviewRef" class="min-w-0 overflow-hidden">
+                      <OptimizationPreview
+                        :key="`${i}-${isFabricSidebarCollapsed}`"
+                        v-model:is-expanded="isExpanded"
+                        :fabric-shape="layouts[i]!.fabricBoundary"
+                        :pieces="layouts[i]!.pieces"
+                        :coordinate-origin-mm="layouts[i]!.coordinateOriginMm"
+                        :canvas-width-mm="layouts[i]!.widthMm"
+                        :canvas-height-mm="layouts[i]!.heightMm"
+                        :seam-allowance-mm="o.seamAllowanceMm"
+                        :cutting-allowance-mm="o.cuttingAllowanceMm"
+                        :photo-url="null"
+                      />
+                    </div>
                   </div>
 
                   <div

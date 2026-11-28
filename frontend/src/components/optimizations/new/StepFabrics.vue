@@ -174,6 +174,21 @@ const assignLibrary = () => {
   libraryPick.value = null
   fabricDialogView.value = null
 }
+const handleLibraryEnter = (event: KeyboardEvent) => {
+  if (fabricDialogView.value !== 'library') return
+  const target = event.target instanceof HTMLElement ? event.target : null
+  if (
+    !target ||
+    target.closest(
+      'input, textarea, select, button, [contenteditable="true"], [role="combobox"], [role="option"], [role="menuitem"]',
+    )
+  )
+    return
+  if (!libraryPick.value || !hasSelection.value) return
+
+  event.preventDefault()
+  assignLibrary()
+}
 </script>
 
 <template>
@@ -256,6 +271,7 @@ const assignLibrary = () => {
 
     <Dialog :open="fabricDialogOpen" @update:open="setFabricDialogOpen">
       <DialogContent
+        @keydown.enter="handleLibraryEnter"
         :class="
           fabricDialogView === 'source'
             ? 'max-w-lg'

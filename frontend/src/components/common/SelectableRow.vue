@@ -2,10 +2,16 @@
 import { onBeforeUnmount } from 'vue'
 import { TableRow } from '@/components/ui/table'
 
-const props = defineProps<{
-  selectable?: boolean
-  selected?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    selectable?: boolean
+    selected?: boolean
+    selectionEnabled?: boolean
+  }>(),
+  {
+    selectionEnabled: true,
+  },
+)
 
 const emit = defineEmits<{
   (e: 'toggleSelect'): void
@@ -25,6 +31,7 @@ const cancelPress = () => {
 }
 
 const startPress = (e: PointerEvent) => {
+  if (!props.selectionEnabled) return
   suppressNextClick = false
   cancelPress()
   if ((e.target as HTMLElement).closest('button')) return

@@ -21,6 +21,7 @@ interface Props {
   confirmLoading?: boolean
   fullWidthButton?: boolean
   preventClose?: boolean
+  allowEscape?: boolean
   focusConfirm?: boolean
 }
 
@@ -36,6 +37,7 @@ const props = withDefaults(defineProps<Props>(), {
   confirmLoading: false,
   fullWidthButton: false,
   preventClose: false,
+  allowEscape: false,
   focusConfirm: false,
 })
 
@@ -50,7 +52,7 @@ const handlePointerDownOutside = (event: Event) => {
 }
 
 const handleEscapeKeyDown = (event: Event) => {
-  if (props.preventClose) event.preventDefault()
+  if (props.preventClose && !props.allowEscape) event.preventDefault()
 }
 
 const handleEnterKeyDown = (e: KeyboardEvent) => {
@@ -59,6 +61,12 @@ const handleEnterKeyDown = (e: KeyboardEvent) => {
   if (!props.showConfirm || props.confirmDisabled || props.confirmLoading) return
 
   const target = e.target instanceof HTMLElement ? e.target : null
+  if (target?.closest('[data-modal-confirm]')) {
+    e.preventDefault()
+    emit('confirm', e)
+    return
+  }
+
   if (
     target?.closest(
       'textarea, select, button, a, [role="button"], [contenteditable="true"], [aria-haspopup]',

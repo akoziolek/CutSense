@@ -62,6 +62,8 @@ const emit = defineEmits<{
     :description="successDescription"
     :confirm-label="$t('common.actions.gotIt')"
     prevent-close
+    allow-escape
     @confirm="emit('closeSuccess')"
+    @update:open="(open: boolean) => { if (!open) emit('closeSuccess') }"
   />
 </template>

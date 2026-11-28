@@ -11,7 +11,6 @@ import {
   Pencil,
   Sparkles,
   Trash2,
-  Upload,
 } from 'lucide-vue-next'
 import ListToolbar from '@/components/common/ListToolbar.vue'
 import ListFilterPopover from '@/components/common/ListFilterPopover.vue'
@@ -54,6 +53,17 @@ import type {
 } from '@/types/optimization'
 import { useOptimizations } from '@/composables/lists/useOptimizations'
 import { optimizationRoute } from '@/utils/optimizationRoute'
+
+const props = withDefaults(
+  defineProps<{
+    showToolbar?: boolean
+    compact?: boolean
+  }>(),
+  {
+    showToolbar: true,
+    compact: false,
+  },
+)
 
 const emit = defineEmits<{ (e: 'loaded', total: number): void }>()
 
@@ -130,10 +140,34 @@ const sectionTitle = (label: string, count: number) =>
 const toggleId = (ids: number[], id: number) =>
   ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
 
+// ---------- fabric labels ----------
+const formatFabrics = (item: OptimizationListItem): string => {
+  const customLabel = t('optimizations.customFabric')
+  const parts = item.fabricName?.trim()
+    ? item.fabricName
+        .split(',')
+        .map((name) => name.trim())
+        .map((name) => (!name || name === 'null' ? customLabel : name))
+    : []
+
+  const total = Math.max(item.fabricCount ?? 0, parts.length, 1)
+  while (parts.length < total) {
+    parts.push(customLabel)
+  }
+
+  return parts.join(', ')
+}
+
 // ---------- selection (right click / long press) ----------
 const contentRef = ref<HTMLElement | null>(null)
 const { selectionMode, selectedIds, isSelected, toggleSelect, selectFromGesture, stopSelecting } =
   useSelection(contentRef)
+
+const onContextMenu = (event: MouseEvent, id: number) => {
+  if (props.compact) return
+  event.preventDefault()
+  selectFromGesture(id)
+}
 
 const showTrash = computed(() => (data.value?.total ?? 0) > 0)
 const onBulkDeleted = () => {
@@ -212,6 +246,7 @@ const handleRename = async (name: string) => {
 <template>
   <div ref="contentRef" class="space-y-6">
     <ListToolbar
+      v-if="props.showToolbar"
       v-model:search="searchInput"
       v-model:sort="sortModel"
       :placeholder="t('optimizations.list.search')"
@@ -322,22 +357,31 @@ const handleRename = async (name: string) => {
         <Table>
           <TableHeader class="bg-brand-green">
             <TableRow class="hover:bg-transparent">
-              <TableHead v-for="col in COLUMNS" :key="col.field">
-                <button
-                  type="button"
-                  class="inline-flex cursor-pointer items-center gap-1 font-bold font-inter text-foreground"
-                  :aria-label="t('optimizations.list.sortBy', { label: t(col.labelKey) })"
-                  @click="toggleSort(col.field)"
-                >
-                  {{ t(col.labelKey) }}
-                  <template v-if="activeField === col.field">
-                    <ArrowDown v-if="activeDir === 'desc'" class="size-3.5" />
-                    <ArrowUp v-else class="size-3.5" />
-                  </template>
-                  <ArrowUpDown v-else class="size-3.5 opacity-60" />
-                </button>
-              </TableHead>
-              <TableHead class="text-center font-bold font-inter text-foreground">
+              <template v-if="props.compact">
+                <TableHead>{{ t('optimizations.list.name') }}</TableHead>
+                <TableHead class="text-right">{{ t('optimizations.list.date') }}</TableHead>
+              </template>
+              <template v-else>
+                <TableHead v-for="col in COLUMNS" :key="col.field">
+                  <button
+                    type="button"
+                    class="inline-flex cursor-pointer items-center gap-1 font-bold font-inter text-foreground"
+                    :aria-label="t('optimizations.list.sortBy', { label: t(col.labelKey) })"
+                    @click="toggleSort(col.field)"
+                  >
+                    {{ t(col.labelKey) }}
+                    <template v-if="activeField === col.field">
+                      <ArrowDown v-if="activeDir === 'desc'" class="size-3.5" />
+                      <ArrowUp v-else class="size-3.5" />
+                    </template>
+                    <ArrowUpDown v-else class="size-3.5 opacity-60" />
+                  </button>
+                </TableHead>
+              </template>
+              <TableHead
+                v-if="!props.compact"
+                class="text-center font-bold font-inter text-foreground"
+              >
                 {{ t('optimizations.list.actions') }}
               </TableHead>
             </TableRow>
@@ -347,22 +391,29 @@ const handleRename = async (name: string) => {
             <SelectableRow
               v-for="item in data?.items ?? []"
               :key="item.id"
-              :selectable="selectionMode"
-              :selected="isSelected(item.id)"
+              :selection-enabled="!props.compact"
+              :selectable="!props.compact && selectionMode"
+              :selected="!props.compact && isSelected(item.id)"
               @toggle-select="toggleSelect(item.id)"
               @long-press="selectFromGesture(item.id)"
-              @contextmenu.prevent="selectFromGesture(item.id)"
+              @contextmenu="onContextMenu($event, item.id)"
             >
               <TableCell class="font-medium">
                 <RouterLink :to="optimizationRoute(item)" class="hover:underline">
                   {{ item.name }}
                 </RouterLink>
               </TableCell>
-              <TableCell>{{ formatCardDate(item.createdAt) }}</TableCell>
-              <TableCell>{{ item.patternName }}</TableCell>
-              <TableCell>{{ item.fabricName ?? t('optimizations.customDimensions') }}</TableCell>
-              <TableCell>{{ item.algorithmName }}</TableCell>
-              <TableCell>
+              <TableCell :class="{ 'text-right': props.compact }">
+                {{ formatCardDate(item.createdAt) }}
+              </TableCell>
+              <template v-if="!props.compact">
+                <TableCell>{{ item.patternName }}</TableCell>
+                <TableCell class="max-w-64 whitespace-normal">
+                  {{ formatFabrics(item) }}
+                </TableCell>
+                <TableCell>{{ item.algorithmName }}</TableCell>
+              </template>
+              <TableCell v-if="!props.compact">
                 <div class="flex items-center justify-center gap-1">
                   <Button
                     variant="ghost"
@@ -373,16 +424,6 @@ const handleRename = async (name: string) => {
                     @click="requestEdit(item)"
                   >
                     <Pencil class="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    class="h-8 w-8"
-                    disabled
-                    :title="t('comingSoon')"
-                    :aria-label="t('optimizations.list.export', { name: item.name })"
-                  >
-                    <Upload class="size-4" />
                   </Button>
                   <Button
                     variant="ghost"
@@ -430,6 +471,7 @@ const handleRename = async (name: string) => {
     </ResourceList>
 
     <DeleteDialogs
+      v-if="!props.compact"
       :confirm-open="confirmOpen"
       :success-open="successOpen"
       :is-deleting="isDeleting"
@@ -448,6 +490,7 @@ const handleRename = async (name: string) => {
     />
 
     <BulkDeleteControls
+      v-if="!props.compact"
       base-path="/optimizations"
       noun="optimization"
       :ids="selectedIds"
@@ -459,6 +502,7 @@ const handleRename = async (name: string) => {
     />
 
     <SaveOptimizationModal
+      v-if="!props.compact"
       v-model:open="editOpen"
       :initial-name="editTarget?.name"
       :loading="isRenaming"

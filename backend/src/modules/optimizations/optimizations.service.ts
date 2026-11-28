@@ -615,7 +615,7 @@ export class OptimizationsService {
         userId,
       );
       fabric = OptimizationViewMapper.libraryFabric(rawFabric);
-      fabricMetadata = OptimizationViewMapper.fabricMetadata(rawFabric);
+      fabricMetadata = await this.getFabricMetadata(row.customFabricId, userId);
     } else {
       fabric = OptimizationViewMapper.customFabric(
         row.fabricWidth ?? 0,

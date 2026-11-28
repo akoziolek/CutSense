@@ -211,15 +211,17 @@ watch(
   <GridLayout>
     <div class="mx-auto w-full max-w-screen-2xl space-y-8 px-4 py-6 sm:px-12 sm:py-10 lg:px-14">
       <PageHeader
-        :title="
-          optimization
-            ? (optimization.name ?? t('optimizations.resultsTitle'))
-            : isFetching
-              ? ''
-              : t('optimizations.details')
-        "
         :show-back="false"
       >
+        <span class="[word-spacing:0.15em]">
+          {{
+            optimization
+              ? (optimization.name ?? t('optimizations.resultsTitle'))
+              : isFetching
+                ? ''
+                : t('optimizations.details')
+          }}
+        </span>
         <template #actions>
           <div
             v-if="optimization && optimization.wasSuccessful"
@@ -274,7 +276,7 @@ watch(
             <template v-if="!optimization.isSaved">
               <Button
                 v-if="auth.user"
-                class="h-9 px-4 gap-2 rounded-lg border border-foreground text-foreground bg-brand-pink/50 hover:bg-brand-pink/80 cursor-pointer font-medium shadow-2xs"
+                class="h-9 px-4 gap-2 rounded-lg border-2 border-foreground text-foreground bg-brand-pink/50 hover:bg-brand-pink/80 cursor-pointer font-medium shadow-2xs"
                 @click="openSave"
               >
                 <Save class="h-4.5 w-4.5" />
@@ -293,7 +295,7 @@ watch(
 
             <DetailsActions
               v-if="optimization.isSaved"
-              :edit-label="t('actions.edit')"
+              :edit-label="t('common.actions.edit')"
               @edit="openEdit"
               @delete="requestDelete"
             />

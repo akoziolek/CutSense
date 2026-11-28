@@ -34,12 +34,14 @@ const props = withDefaults(
     filterParams?: Record<string, string>
     hasActiveFilters?: boolean
     stickyToolbar?: boolean
+    showSort?: boolean
     pageSize?: number
   }>(),
   {
     filterParams: () => ({}),
     hasActiveFilters: false,
     stickyToolbar: false,
+    showSort: false,
     pageSize: 12,
   },
 )
@@ -96,6 +98,7 @@ const resetCriteria = () => {
       :placeholder="placeholder"
       :ariaLabel="ariaLabel"
       :sort-options="sortOptions"
+      :show-sort="showSort"
       :maxlength="searchMax"
       @submit="flushSearch"
       @clear="clearSearch"

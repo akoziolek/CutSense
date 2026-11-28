@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { onMounted, type Component } from 'vue'
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowDownWideNarrow, RotateCw, Sparkles } from 'lucide-vue-next'
 import { Skeleton } from '@/components/ui/skeleton'
 import ErrorState from '@/components/common/ErrorState.vue'
 import SelectableOptionCard from '@/components/common/SelectableOptionCard.vue'
 import FormFloatingActions from '@/components/forms/FormFloatingActions.vue'
-import type { OptimizationAlgorithm } from '@/types/optimization'
 import { useOptimizationAddingStore } from '@/stores/addingOptimizationStore'
 import { useRunOptimization } from '@/composables/wizards/useOptimizationWizard'
+import { getOptimizationAlgorithmIcon } from '@/utils/optimizationAlgorithmIcon'
 
 const emit = defineEmits<{
   (e: 'next'): void
@@ -26,13 +25,6 @@ const {
   loadAlgorithms: load,
   runOptimization,
 } = useRunOptimization()
-
-const getAlgorithmIcon = (algorithm: OptimizationAlgorithm): Component => {
-  const key = algorithm.name.toLowerCase()
-  if (key.includes('rotation')) return RotateCw
-  if (key.includes('decreasing')) return ArrowDownWideNarrow
-  return Sparkles
-}
 
 onMounted(load)
 
@@ -86,7 +78,7 @@ const handleSubmit = async () => {
         @select="store.selectAlgorithm(algorithm.id)"
       >
         <template #icon>
-          <component :is="getAlgorithmIcon(algorithm)" class="size-8" />
+          <component :is="getOptimizationAlgorithmIcon(algorithm.name)" class="size-8" />
         </template>
       </SelectableOptionCard>
     </div>

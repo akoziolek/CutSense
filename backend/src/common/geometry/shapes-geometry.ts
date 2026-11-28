@@ -76,7 +76,8 @@ function rotateClockwise(point: Point, degrees: number): Point {
 
 export function placePiece(points: Point[], p: Placement): Point[] {
   const alpha = (((p.grainline + p.rotationAngle) % 360) + 360) % 360;
-  const transformed = points.map((point) => rotateClockwise(point, alpha));
+  const ccwAlpha = (360 - alpha) % 360;
+  const transformed = points.map((point) => rotateClockwise(point, ccwAlpha));
 
   if (p.isMirrored) {
     for (const point of transformed) point.x = -point.x;
@@ -95,10 +96,9 @@ export function placePiece(points: Point[], p: Placement): Point[] {
     }
   }
 
-  const inverseFabricGrainline =
-    (((360 - p.fabricGrainline) % 360) + 360) % 360;
+  const fabricGrainline = ((p.fabricGrainline % 360) + 360) % 360;
   return transformed.map((point) => {
-    const worldPoint = rotateClockwise(point, inverseFabricGrainline);
+    const worldPoint = rotateClockwise(point, fabricGrainline);
     return {
       x: round3(worldPoint.x + p.x),
       y: round3(worldPoint.y + p.y),
@@ -114,7 +114,7 @@ export interface FabricPieceConstraints {
 
 export interface FabricPieceGeometry {
   points: Point[];
-  grainline: number;
+  grainline?: number;
   constraints: FabricPieceConstraints[];
   seamAllowance: number;
   cuttingAllowance: number;
@@ -138,7 +138,7 @@ export function resolveRequiredFabricWidthMm(
 
     for (const variant of variants) {
       const transformed = placePiece(piece.points, {
-        grainline: piece.grainline,
+        grainline: piece.grainline ?? 0,
         rotationAngle: variant.rotationAngle,
         isMirrored: variant.isMirrored,
         fabricGrainline: 0,

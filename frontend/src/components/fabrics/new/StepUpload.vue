@@ -29,21 +29,15 @@ const handleSubmit = () => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <p class="text-sm text-muted-foreground">
-      {{ $t('fabrics.uploadDescription') }}
-    </p>
+  <main class="flex flex-col items-center px-3 pb-14">
+    <UploadFileCard v-model="selectedFile" />
 
-    <main class="flex flex-col items-center px-3 pb-14">
-      <UploadFileCard v-model="selectedFile" />
-
-      <FormFloatingActions
-        :cancel-label="$t('common.actions.cancel')"
-        :next-label="$t('common.actions.calibrate')"
-        :disabled="!selectedFile"
-        @cancel="emit('cancel')"
-        @next="handleSubmit"
-      />
-    </main>
-  </div>
+    <FormFloatingActions
+      :cancel-label="$t('common.actions.cancel')"
+      :next-label="$t('common.actions.calibrate')"
+      :disabled="!selectedFile"
+      @cancel="emit('cancel')"
+      @next="handleSubmit"
+    />
+  </main>
 </template>

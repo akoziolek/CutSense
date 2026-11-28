@@ -93,6 +93,11 @@ const titles = computed(() => [
   t('fabrics.configurationTitle'),
   t('fabrics.detailsTitle'),
 ])
+const descriptions = computed<(string | undefined)[]>(() => [
+  t('fabrics.uploadDescription'),
+  t('fabrics.configurationDescription'),
+  undefined,
+])
 </script>
 
 <template>
@@ -104,7 +109,12 @@ const titles = computed(() => [
       </div>
 
       <template v-else>
-        <PageHeader :title="titles[step - 1]" show-cancel @cancel="handleCancel">
+        <PageHeader
+          :title="titles[step - 1]"
+          :description="descriptions[step - 1]"
+          show-cancel
+          @cancel="handleCancel"
+        >
           <template #actions>
             <StepCounter :current-step="step" :total-steps="3" />
           </template>

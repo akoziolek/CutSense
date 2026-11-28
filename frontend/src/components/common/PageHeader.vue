@@ -15,6 +15,7 @@ interface Props {
   showBack?: boolean
   showCancel?: boolean
   cancelLabel?: string
+  descriptionShift?: number
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -23,7 +24,8 @@ const props = withDefaults(defineProps<Props>(), {
   fullWidth: true,
   showBack: false,
   showCancel: false,
-  cancelLabel: 'Cancel'
+  cancelLabel: 'Cancel',
+  descriptionShift: 0,
 })
 
 const emit = defineEmits<{
@@ -35,6 +37,22 @@ const router = useRouter()
 const slots = useSlots()
 const hasDescription = computed(() => !!(props.description || slots.description))
 
+const shiftClasses: Record<number, string> = {
+  0: 'ml-0',
+  1: 'ml-1',
+  2: 'ml-2',
+  3: 'ml-3',
+  4: 'ml-4',
+  6: 'ml-6',
+  8: 'ml-8',
+  10: 'ml-10',
+  12: 'ml-12',
+  14: 'ml-14',
+  16: 'ml-16',
+}
+
+const descriptionShiftClass = computed(() => shiftClasses[props.descriptionShift] ?? 'ml-0')
+
 const handleBack = (event: MouseEvent) => {
   emit('back', event)
   if (!props.backTo) {
@@ -44,6 +62,7 @@ const handleBack = (event: MouseEvent) => {
 </script>
 
 <template>
+  <div class="w-full">
   <header
     :class="['w-full flex items-center justify-between gap-4', hasDescription ? 'pb-0' : 'pb-2']"
   >
@@ -60,7 +79,7 @@ const handleBack = (event: MouseEvent) => {
         v-bind="props.backTo ? { to: props.backTo } : { type: 'button' }"
         @click="handleBack"
       >
-        <ArrowLeft class="h-8 w-8"  :stroke-width="2" />
+        <ArrowLeft class="h-8 w-8" :stroke-width="2" />
       </component>
     </Button>
 
@@ -90,9 +109,11 @@ const handleBack = (event: MouseEvent) => {
       <slot name="actions" />
     </div>
   </header>
-  <div>
-    <p v-if="description || $slots.description" class="text-sm px-3 text-muted-foreground pb-2">
+
+  <div v-if="hasDescription" class="mt-4">
+    <p :class="['text-sm pr-3 text-muted-foreground', descriptionShiftClass]">
       <slot name="description">{{ description }}</slot>
     </p>
+  </div>
   </div>
 </template>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import { Trash2, Copy } from 'lucide-vue-next'
+import { Trash2, Copy, Info } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import PatternPiecePreview from '@/components/patterns/PatternPiecePreview.vue'
 import SidebarThreadDirection from '@/components/spatial/sidebar/SidebarThreadDirection.vue'
 import FormFloatingActions from '@/components/forms/FormFloatingActions.vue'
@@ -90,6 +91,27 @@ const updateQuantity = (pieceId: string, field: 'normal' | 'mirrored', rawVal: s
                 <h3 class="text-xs font-bold font-inter text-foreground uppercase tracking-wider">
                   {{ $t('patterns.numberOfPieces') }}
                 </h3>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger as-child>
+                      <button
+                        type="button"
+                        class="cursor-help text-muted-foreground transition-colors hover:text-foreground focus:outline-hidden"
+                      >
+                        <Info class="h-3.5 w-3.5" />
+                        <span class="sr-only">{{ $t('patterns.numberOfPieces') }}</span>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent
+                      side="bottom"
+                      align="start"
+                      :side-offset="8"
+                      class="max-w-[240px] text-pretty text-xs text-popover-foreground bg-popover/95 border border-border p-3 rounded-xl"
+                    >
+                      {{ $t('patterns.numberOfPiecesInfo') }}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
 
               <div class="flex items-center gap-3 sm:gap-4 text-xs pt-0.5">

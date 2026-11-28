@@ -18,6 +18,7 @@ import {
 } from './pdf-layout-renderer.js';
 import { type PdfLang as OptimizationPdfLang } from './pdf-labels.js';
 export type { OptimizationPdfLang };
+import { RequestValidationException } from '../../../common/exceptions/request-validation.exception.js';
 
 export type OptimizationPdfFormat = 'a4' | 'actual';
 
@@ -31,6 +32,11 @@ export class OptimizationPdfService {
     format: OptimizationPdfFormat,
     lang: OptimizationPdfLang = 'en',
   ): Promise<{ buffer: Buffer; filename: string }> {
+    if (!view.stats) {
+          throw new RequestValidationException(
+            'Pdf can only be generated for valid optimizations',
+          );
+        }
     const buffer =
       format === 'actual'
         ? await this.renderTiledA4ActualPdf(view, lang)

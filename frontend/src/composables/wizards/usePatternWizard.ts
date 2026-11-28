@@ -6,6 +6,7 @@ import { PATTERN_SIZE, PATTERN_VISIBILITY, type PatternFormPayload } from '@/typ
 import { toImageMm } from '@/utils/geometry'
 import { localizedText } from '@/utils/localizedText'
 import type { Point2D } from '@/types/geometry'
+import { toast } from 'vue-sonner'
 
 interface ShapeAnalysisResponse {
   shapes: Point2D[][]
@@ -190,10 +191,12 @@ export function useCreatePattern() {
         body: formData,
       })
 
+      toast.success(t('patterns.savedToast'))
       await patternStore.resetWizard()
       return createdPattern.id
     } catch (error) {
       console.error('Failed to create pattern:', error)
+      toast.error(t('patterns.saveErrorToast'))
       submitError.value = error instanceof ApiError ? error.body.message : t('patterns.saveError')
       return null
     } finally {

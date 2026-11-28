@@ -1,5 +1,5 @@
 {
-  "id": "44bfc94f-9a69-4dfc-92fb-ce7e04f3f158",
+  "id": "de57e3ae-9d45-428a-9e2e-eac92a1c04f3",
   "prevId": "50bc92cc-74f7-4f13-8547-ec3140477b63",
   "version": "7",
   "dialect": "postgresql",
@@ -27,13 +27,13 @@
         },
         "name": {
           "name": "name",
-          "type": "jsonb",
+          "type": "varchar(35)",
           "primaryKey": false,
           "notNull": true
         },
         "description": {
           "name": "description",
-          "type": "jsonb",
+          "type": "varchar(100)",
           "primaryKey": false,
           "notNull": false
         }
@@ -41,7 +41,15 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "algorithm_types_name_unique": {
+          "name": "algorithm_types_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -1240,13 +1248,13 @@
         },
         "min_fabric_length_mm": {
           "name": "min_fabric_length_mm",
-          "type": "smallint",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
         "min_fabric_width_mm": {
           "name": "min_fabric_width_mm",
-          "type": "smallint",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
@@ -1522,7 +1530,7 @@
         },
         "name": {
           "name": "name",
-          "type": "jsonb",
+          "type": "varchar(20)",
           "primaryKey": false,
           "notNull": true
         },
@@ -1541,41 +1549,18 @@
           "default": "now()"
         }
       },
-      "indexes": {
-        "tags_fabrics_name_pl_idx": {
-          "name": "tags_fabrics_name_pl_idx",
-          "columns": [
-            {
-              "expression": "lower(\"name\"->>'pl')",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "tags_fabrics_name_en_idx": {
-          "name": "tags_fabrics_name_en_idx",
-          "columns": [
-            {
-              "expression": "lower(\"name\"->>'en')",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "tags_for_fabrics_name_unique": {
+          "name": "tags_for_fabrics_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -1603,7 +1588,7 @@
         },
         "name": {
           "name": "name",
-          "type": "jsonb",
+          "type": "varchar(20)",
           "primaryKey": false,
           "notNull": true
         },
@@ -1622,41 +1607,18 @@
           "default": "now()"
         }
       },
-      "indexes": {
-        "tags_patterns_name_pl_idx": {
-          "name": "tags_patterns_name_pl_idx",
-          "columns": [
-            {
-              "expression": "lower(\"name\"->>'pl')",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "tags_patterns_name_en_idx": {
-          "name": "tags_patterns_name_en_idx",
-          "columns": [
-            {
-              "expression": "lower(\"name\"->>'en')",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "tags_for_patterns_name_unique": {
+          "name": "tags_for_patterns_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

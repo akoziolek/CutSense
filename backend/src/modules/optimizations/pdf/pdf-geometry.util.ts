@@ -52,11 +52,15 @@ export function getFabricPolygon(
 ): [number, number][] {
   const boundary = view.fabric.boundary ?? [];
   if (boundary.length >= 3) return toTuplePolygon(boundary);
+
+  const widthMm = view.fabric.widthMm ?? 0;
+  const lengthMm = view.fabric.lengthMm ?? 0;
+
   return [
     [0, 0],
-    [view.fabric.widthMm, 0],
-    [view.fabric.widthMm, view.fabric.lengthMm],
-    [0, view.fabric.lengthMm],
+    [widthMm, 0],
+    [widthMm, lengthMm],
+    [0, lengthMm],
   ];
 }
 

@@ -50,9 +50,11 @@ import {
 import {
   OPTIMIZER_ENGINE,
   type OptimizerEngine,
+  type EngineResult,
 } from '../optimizer-engine/optimizer-engine.types.js';
 import {
   fromEngineResult,
+  toCalculateStatsInput,
   toEngineInput,
 } from '../optimizer-engine/optimizer-engine.mapper.js';
 import { assertDateRange, likeTerm } from '../../common/utils/list-query.js';
@@ -66,6 +68,7 @@ import { OptimizationViewMapper } from './optimization-view.mapper.js';
 import { OptimizationFilterOptionsDto } from './dto/optimization-filter-options.dto.js';
 import { BulkDeleteResponseDto } from '../../common/dto/bulk-delete.dto.js';
 import { assertValidOptimizationRequest } from './optimization-request.validator.js';
+import { UpdateRunPlacementsDto } from './dto/update-run-placement.dto.js';
 
 @Injectable()
 export class OptimizationsService {
@@ -233,7 +236,6 @@ export class OptimizationsService {
           patternName: patterns.name,
           algorithmName: algorithmTypes.name,
           fabricName: fabrics.name,
-          minLengthMm: optimizationResults.minLengthMm,
         })
         .from(optimizationResults)
         .innerJoin(patterns, eq(patterns.id, optimizationResults.patternId))
@@ -265,7 +267,6 @@ export class OptimizationsService {
         patternName: row.patternName,
         fabricName: row.fabricName ?? undefined,
         algorithmName: row.algorithmName,
-        minLengthMm: row.minLengthMm,
       })),
       total,
       page,
@@ -445,7 +446,7 @@ export class OptimizationsService {
   ): Promise<{ id: number }> {
     const run = await this.findRun(runId, currentUserId);
     if (run.savedId !== undefined) return { id: run.savedId };
-    if (!run.result.wasSuccessful) {
+    if (!run.result.wasSuccessful || !run.result.stats) {
       throw new RequestValidationException(
         'Only a successful optimization can be saved.',
       );
@@ -493,15 +494,16 @@ export class OptimizationsService {
             fabricLength: isLibrary ? null : input.fabric.lengthMm,
             seamAllowance: input.seamAllowanceMm,
             cuttingAllowance: input.cuttingAllowanceMm,
-            minLengthMm: Math.round(result.minLength),
             spentTime: Math.round(result.executionTime),
-            usableScrapsArea: Math.round(stats.usableScrapsArea),
-            usableScrapsPercentage: Math.round(stats.usableScrapsPercentage),
-            wasteScrapsArea: Math.round(stats.wasteArea),
-            wasteScrapsPercentage: Math.round(stats.wastePercentage),
-            remainingFabricArea: Math.round(stats.remainingFabricArea),
+            usableScrapsArea: Math.round(stats?.usableScrapsArea ?? 0),
+            usableScrapsPercentage: Math.round(
+              stats?.usableScrapsPercentage ?? 0,
+            ),
+            wasteScrapsArea: Math.round(stats?.wasteArea ?? 0),
+            wasteScrapsPercentage: Math.round(stats?.wastePercentage ?? 0),
+            remainingFabricArea: Math.round(stats?.remainingFabricArea ?? 0),
             remainingAreaPercentage: Math.round(
-              stats.remainingFabricPercentage,
+              stats?.remainingFabricPercentage ?? 0,
             ),
           })
           .returning({ id: optimizationResults.id });
@@ -590,7 +592,6 @@ export class OptimizationsService {
       seamAllowanceMm: row.seamAllowance,
       cuttingAllowanceMm: row.cuttingAllowance,
       wasSuccessful: true,
-      minLengthMm: row.minLengthMm,
       executionTime: row.spentTime,
       stats: {
         usableScrapsArea: row.usableScrapsArea,
@@ -705,5 +706,73 @@ export class OptimizationsService {
       throw new ResourceNotFoundException('Algorithm', algorithmId);
     }
     return algorithm.name;
+  }
+
+  async updateRunPlacements(
+    runId: string,
+    dto: UpdateRunPlacementsDto,
+    currentUserId?: number,
+  ): Promise<OptimizationViewDto> {
+    const run = await this.findRun(runId, currentUserId);
+
+    if (run.savedId !== undefined) {
+      throw new RequestValidationException(
+        'Saved optimizations cannot be modified.',
+      );
+    }
+
+    if (!run.result.wasSuccessful) {
+      throw new RequestValidationException(
+        'Only a successful optimization run can be modified.',
+      );
+    }
+
+    const seenIndices = new Set<number>();
+    for (const item of dto.placements) {
+      if (seenIndices.has(item.index)) {
+        throw new RequestValidationException(
+          `Duplicate placement index: ${item.index}.`,
+        );
+      }
+      if (item.index < 0 || item.index >= run.result.positions.length) {
+        throw new RequestValidationException(
+          `Placement index ${item.index} is out of bounds.`,
+        );
+      }
+      seenIndices.add(item.index);
+    }
+
+    const updatesByIndex = new Map(
+      dto.placements.map((item) => [item.index, { x: item.x, y: item.y }]),
+    );
+
+    const updatedPositions = run.result.positions.map((pos, index) => {
+      const patch = updatesByIndex.get(index);
+      if (!patch) return pos;
+
+      return {
+        ...pos,
+        x: patch.x,
+        y: patch.y,
+      };
+    });
+
+    const shouldRecalculate = dto.isValid === true;
+
+    const stats = shouldRecalculate
+      ? await this.engine.calculateStats(
+          toCalculateStatsInput(run.input, updatedPositions),
+        )
+      : null;
+
+    const updatedResult: EngineResult = {
+      ...run.result,
+      stats,
+      positions: updatedPositions,
+    };
+
+    await this.runs.updateResult(run.id, updatedResult);
+
+    return this.getRun(runId, currentUserId);
   }
 }

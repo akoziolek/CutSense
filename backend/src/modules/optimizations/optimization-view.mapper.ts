@@ -94,26 +94,12 @@ export class OptimizationViewMapper {
 
   static libraryFabric(raw: {
     id: number;
-    widthMm: number;
-    lengthMm: number;
     grainline: number;
     boundary: OptimizerPointDto[];
   }): OptimizerFabricInputDto {
     const pts = this.toOptimizerPoints(raw.boundary);
-    if (pts.length === 0) {
-      return {
-        fabricId: raw.id,
-        widthMm: raw.widthMm,
-        lengthMm: raw.lengthMm,
-        grainline: raw.grainline,
-        boundary: [],
-      };
-    }
-
     return {
       fabricId: raw.id,
-      widthMm: raw.widthMm,
-      lengthMm: raw.lengthMm,
       grainline: raw.grainline,
       boundary: pts,
     };
@@ -123,8 +109,15 @@ export class OptimizationViewMapper {
     return {
       name: raw.name,
       createdAt: raw.createdAt,
+      ...(raw.pictureUrl ? { pictureUrl: raw.pictureUrl } : {}),
+      ...(raw.imageWidthMm !== undefined
+        ? { imageWidthMm: raw.imageWidthMm }
+        : {}),
+      ...(raw.imageHeightMm !== undefined
+        ? { imageHeightMm: raw.imageHeightMm }
+        : {}),
     };
-  }
+  } 
 
   static sourceFromInput(
     input: OptimizerInputDto,
@@ -168,9 +161,8 @@ export class OptimizationViewMapper {
       seamAllowanceMm: src.seamAllowanceMm,
       cuttingAllowanceMm: src.cuttingAllowanceMm,
       wasSuccessful: src.result.wasSuccessful,
-      minLengthMm: src.result.minLength,
       executionTime: src.result.executionTime,
-      stats: src.result.stats,
+      stats: src.result.stats ?? null,
       placements: src.result.positions.flatMap((pos) => {
         const piece = src.geometry.get(pos.id);
         if (!piece) return [];

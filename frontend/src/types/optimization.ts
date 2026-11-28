@@ -88,10 +88,11 @@ export interface OptimizationPlacement {
 
 export interface PlacedPieceViewItem {
   id: number
-  patternPieceId?: number
+  index: number
+  patternPieceId: number
   pieceNumber?: number
-  isMirrored?: boolean
-  rotationAngle?: number
+  isMirrored: boolean
+  rotationAngle: number
   points: [number, number][]
 }
 
@@ -105,9 +106,13 @@ export interface OptimizationView {
     fabricId?: number
     name?: string
     createdAt?: string
-    widthMm: number
-    lengthMm: number
+    widthMm?: number
+    lengthMm?: number
+    grainline: number
     boundary: OptimizerPoint[]
+    pictureUrl?: string
+    imageWidthMm?: number
+    imageHeightMm?: number
   }
   pattern?: {
     id: number
@@ -118,9 +123,8 @@ export interface OptimizationView {
   seamAllowanceMm: number
   cuttingAllowanceMm: number
   wasSuccessful: boolean
-  minLengthMm: number
   executionTime: number // ms
-  stats: OptimizationStats
+  stats?: OptimizationStats | null
   placements: OptimizationPlacement[]
 }
 
@@ -130,7 +134,6 @@ export interface OptimizationListItem extends NamedItem {
   patternName: string
   fabricName?: string
   algorithmName: LocalizedText
-  minLengthMm: number
 }
 
 export type OptimizationListResponse = PaginatedResponse<OptimizationListItem>
@@ -142,4 +145,15 @@ export interface OptimizationFilterOptions {
   patterns: FilterOption[]
   fabrics: FilterOption[]
   algorithms: LocalizedFilterOption[]
+}
+
+// preview
+export interface ActivePieceDrag {
+  pieceId: number
+  index: number
+  startClientX: number
+  startClientY: number
+  deltaXMm: number
+  deltaYMm: number
+  hasMoved: boolean
 }

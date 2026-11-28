@@ -86,14 +86,16 @@ export function drawSummaryCoverPage(
   );
 
   const statsY = margin + 38;
-  const usedLengthM = (view.minLengthMm / 1000).toFixed(2);
-  doc.font('Inter').fontSize(9).fillColor(PDF_PALETTE.inkPrimary);
-  drawSafeText(
-    doc,
-    `${t.usedLength}: ${usedLengthM} m   |   ${t.remaining}: ${view.stats.remainingFabricPercentage}%   |   ${t.usableScraps}: ${view.stats.usableScrapsPercentage}%   |   ${t.waste}: ${view.stats.wastePercentage}%`,
-    margin,
-    statsY,
-  );
+
+  if (view.stats) {
+    doc.font('Inter').fontSize(9).fillColor(PDF_PALETTE.inkPrimary);
+    drawSafeText(
+      doc,
+      `${t.remaining}: ${view.stats.remainingFabricPercentage}%   |   ${t.usableScraps}: ${view.stats.usableScrapsPercentage}%   |   ${t.waste}: ${view.stats.wastePercentage}%`,
+      margin,
+      statsY,
+    );
+  }
 
   const rulerLeftSpace = 38;
   const rulerBottomSpace = 24;

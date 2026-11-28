@@ -282,7 +282,7 @@ watch(
                       <DropdownMenuTrigger as-child>
                         <Button
                           variant="outline"
-                          class="h-9 px-4 gap-2 rounded-lg border border-foreground text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                          class="h-9 px-4 gap-2 rounded-lg border-[1.5px] text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
                           :disabled="isDownloadingPdf || isLayoutIncomplete"
                         >
                           <Loader2 v-if="isDownloadingPdf" class="h-4 w-4 animate-spin" />
@@ -346,7 +346,7 @@ watch(
                       <Button
                         v-if="auth.user"
                         :disabled="isLayoutIncomplete"
-                        class="h-9 px-4 gap-2 rounded-lg border border-foreground text-foreground bg-brand-pink/50 hover:bg-brand-pink/80 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                        class="h-9 px-4 gap-2 rounded-lg border-[1.5px] text-foreground bg-brand-pink/50 hover:bg-brand-pink/80 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
                         @click="openSave"
                       >
                         <Save class="h-4.5 w-4.5" />
@@ -355,7 +355,7 @@ watch(
                       <Button
                         v-else
                         variant="outline"
-                        class="h-9 px-4 gap-2 rounded-lg border border-foreground text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs"
+                        class="h-9 px-4 gap-2 rounded-lg border-[1.5px] text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs"
                         @click="login(route.fullPath)"
                       >
                         <LogIn class="h-4.5 w-4.5" />

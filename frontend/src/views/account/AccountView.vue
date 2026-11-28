@@ -19,7 +19,7 @@ const { state: auth } = useAuth()
             as-child
             variant="ghost"
             size="sm"
-            class="border-2 whitespace-nowrap hover:bg-brand-grey! hover:text-foreground"
+            class="border-[1.5px] whitespace-nowrap hover:bg-brand-grey! hover:text-foreground"
           >
             <RouterLink to="/account/edit">
               <Pencil class="w-4 h-4 shrink-0" />

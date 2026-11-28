@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { MousePointerClick, Plus, X } from 'lucide-vue-next'
+import { MousePointerClick, Plus, Ruler, Shirt, Trash2 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { fabricLabel, useOptimizationAddingStore } from '@/stores/addingOptimizationStore'
 
 defineProps<{ canAddFabric: boolean }>()
@@ -10,20 +9,10 @@ const emit = defineEmits<{
   (e: 'add-fabric'): void
 }>()
 const store = useOptimizationAddingStore()
-
-const FABRIC_PILL_CLASSES = [
-  'bg-brand-green text-brand-green-foreground',
-  'bg-brand-pink text-brand-pink-foreground',
-  'bg-brand-violet text-brand-violet-foreground',
-  'bg-brand-grey text-brand-grey-foreground',
-] as const
-
-const fabricPillClass = (index: number) =>
-  FABRIC_PILL_CLASSES[index % FABRIC_PILL_CLASSES.length]!
 </script>
 
 <template>
-  <div class="w-full shrink-0 space-y-3 rounded-md border border-muted bg-card p-4 shadow-xs lg:w-80">
+  <div class="w-full shrink-0 space-y-3 rounded-md border border-muted bg-card p-4 shadow-xs lg:w-[17.5rem]">
     <div class="flex items-center justify-between gap-2">
       <h3 class="text-xs font-bold font-inter uppercase tracking-wider text-foreground">
         Fabrics in this run ({{ store.fabricPool.length }})
@@ -50,42 +39,52 @@ const fabricPillClass = (index: number) =>
       <li
         v-for="(f, i) in store.fabricPool"
         :key="f.key"
-        class="space-y-1.5 rounded-md border border-border/60 p-2 text-xs"
+        class="space-y-1.5 rounded-md border border-border/60 bg-muted/30 p-2 text-xs"
       >
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
-            <p class="truncate font-semibold">{{ i + 1 }}. {{ fabricLabel(f) }}</p>
-            <Badge variant="secondary" class="mt-1 rounded-md font-normal" :class="fabricPillClass(i)">
-              {{ f.source === 'library' ? 'Library' : 'Custom' }}
-            </Badge>
+            <div class="flex items-center gap-1.5">
+              <Shirt
+                v-if="f.source === 'library'"
+                class="size-3.5 shrink-0 text-muted-foreground"
+                aria-label="Library fabric"
+                title="Library"
+              />
+              <Ruler
+                v-else
+                class="size-3.5 shrink-0 text-muted-foreground"
+                aria-label="Custom fabric"
+                title="Custom"
+              />
+              <p class="truncate font-semibold">{{ fabricLabel(f) }}</p>
+            </div>
+            <p class="mt-0.5 text-muted-foreground">
+              {{ store.piecesPerFabric.get(f.key)?.length ?? 0 }} pieces
+            </p>
           </div>
-          <span class="shrink-0 text-muted-foreground">
-            {{ store.piecesPerFabric.get(f.key)?.length ?? 0 }} pieces
-          </span>
-        </div>
 
-        <div class="flex gap-1.5">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            class="h-7 flex-1 gap-1 text-xs"
-            @click="emit('select-group', store.piecesPerFabric.get(f.key) ?? [])"
-          >
-            <MousePointerClick class="h-3.5 w-3.5" /> Select pieces
-          </Button>
           <Button
             type="button"
             size="icon"
             variant="ghost"
-            class="h-7 w-7"
+            class="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
             title="Unassign all pieces from this fabric"
             @click="store.assignPieces(store.piecesPerFabric.get(f.key) ?? [], null)"
           >
-            <X class="h-4 w-4" />
+            <Trash2 class="h-4 w-4" />
             <span class="sr-only">Unassign</span>
           </Button>
         </div>
+
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          class="h-7 w-full gap-1 text-xs"
+          @click="emit('select-group', store.piecesPerFabric.get(f.key) ?? [])"
+        >
+          <MousePointerClick class="h-3.5 w-3.5" /> Select pieces
+        </Button>
       </li>
     </ul>
   </div>

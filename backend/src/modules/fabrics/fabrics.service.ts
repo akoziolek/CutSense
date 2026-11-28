@@ -298,19 +298,24 @@ export class FabricService {
   async getOwnedFabricSummary(
     fabricId: number,
     currentUserId: number,
-  ): Promise<{ name: string; createdAt: string }> {
+  ): Promise<{ name: string; createdAt: string; pictureUrl?: string }> {
     const fabric = await this.db.query.fabrics.findFirst({
       where: and(eq(fabrics.id, fabricId), eq(fabrics.userId, currentUserId)),
-      columns: { name: true, createdAt: true },
+      columns: { name: true, createdAt: true, pictureS3Key: true },
     });
 
     if (!fabric) {
       throw new ResourceNotFoundException('Fabric', fabricId);
     }
 
+    const pictureUrl = fabric.pictureS3Key
+      ? await this.storageService.generatePresignedUrl(fabric.pictureS3Key)
+      : undefined;
+
     return {
       name: fabric.name,
       createdAt: fabric.createdAt.toISOString(),
+      ...(pictureUrl ? { pictureUrl } : {}),
     };
   }
 

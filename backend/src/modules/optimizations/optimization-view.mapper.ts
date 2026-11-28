@@ -123,6 +123,7 @@ export class OptimizationViewMapper {
     return {
       name: raw.name,
       createdAt: raw.createdAt,
+      ...(raw.pictureUrl ? { pictureUrl: raw.pictureUrl } : {}),
     };
   }
 

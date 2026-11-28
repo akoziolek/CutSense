@@ -367,6 +367,7 @@
     "fabricLibraryDescription": "Pick a pre-configured shape or saved scrap from your library.",
     "fabricGrainline": "Fabric grainline",
     "fabricPreview": "Fabric {width} by {height} cm",
+    "fabricsInRun": "Fabrics in this run",
     "fabricSize": "Fabric size",
     "fabricSource": "Fabric source",
     "fabricSourceDescription": "Choose what the pattern pieces will be placed on. Guests can use custom dimensions.",

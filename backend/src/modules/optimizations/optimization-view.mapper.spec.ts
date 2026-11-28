@@ -16,6 +16,20 @@ describe('OptimizationViewMapper', () => {
     });
   });
 
+  it('includes the signed photo URL in library fabric metadata', () => {
+    expect(
+      OptimizationViewMapper.fabricMetadata({
+        name: 'Linen',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        pictureUrl: 'https://example.com/fabric.jpg',
+      }),
+    ).toEqual({
+      name: 'Linen',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      pictureUrl: 'https://example.com/fabric.jpg',
+    });
+  });
+
   it('normalizes tuple boundaries from cached runs to open object-point rings', () => {
     expect(
       OptimizationViewMapper.toOptimizerPoints([

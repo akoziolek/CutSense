@@ -13,11 +13,15 @@ export interface PatternSummaryDto {
 export interface FabricMetadataDto {
   name: string;
   createdAt: string;
+  pictureUrl?: string;
 }
 
 export class OptimizationFabricViewDto extends OptimizerFabricInputDto {
   @ApiPropertyOptional({ description: 'Name of the library fabric.' })
   name?: string;
+
+  @ApiPropertyOptional({ description: 'Signed photo URL for the library fabric.' })
+  pictureUrl?: string;
 
   @ApiPropertyOptional({ description: 'Date the library fabric was added.' })
   createdAt?: string;

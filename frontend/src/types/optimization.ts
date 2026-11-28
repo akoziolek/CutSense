@@ -104,6 +104,7 @@ export interface OptimizationView {
   fabric: {
     fabricId?: number
     name?: string
+    pictureUrl?: string
     createdAt?: string
     widthMm: number
     lengthMm: number

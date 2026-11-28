@@ -26,7 +26,7 @@ import {
   MAX_FABRIC_SIDE_CM,
   MIN_FABRIC_SIDE_CM,
   isValidFabricSideCm,
-  parseCm
+  parseCm,
 } from '@/utils/optimizationConfig'
 
 const emit = defineEmits<{
@@ -183,41 +183,44 @@ const assignLibrary = () => {
       the remaining pieces. Each fabric gets its own layout.
     </p>
 
-    <div class="flex flex-col items-start gap-6 lg:flex-row">
-      <div class="w-full min-w-0 flex-1 space-y-6">
-        <section class="space-y-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 class="mr-auto text-sm font-bold font-inter">
-              1. Select pieces
-              <span class="ml-2 text-xs font-normal text-muted-foreground">
-                {{ selected.length }} selected · {{ unassignedCount }} without fabric
-              </span>
-            </h2>
-            <Button type="button" variant="outline" size="sm" class="text-xs" @click="selectAll">
-              Select all
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              class="text-xs"
-              :disabled="!unassignedCount"
-              @click="selectUnassigned"
-            >
-              Select unassigned
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              class="text-xs"
-              :disabled="!hasSelection"
-              @click="clearSelection"
-            >
-              Clear
-            </Button>
-          </div>
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-base font-bold font-inter">
+          Select pieces
+          <span class="ml-2 text-xs font-normal text-muted-foreground">
+            {{ selected.length }} selected · {{ unassignedCount }} without fabric
+          </span>
+        </h2>
 
+<div class="flex flex-wrap items-center justify-end gap-2 lg:w-[17.5rem] lg:shrink-0">
+  <Button type="button" variant="outline" size="sm" class="text-xs" @click="selectAll">
+    Select all
+  </Button>
+  <Button
+    type="button"
+    variant="outline"
+    size="sm"
+    class="text-xs"
+    :disabled="!unassignedCount"
+    @click="selectUnassigned"
+  >
+    Select unassigned
+  </Button>
+  <Button
+    type="button"
+    variant="ghost"
+    size="sm"
+    class="pr-1 text-xs"
+    :disabled="!hasSelection"
+    @click="clearSelection"
+  >
+    Clear
+  </Button>
+</div>
+      </div>
+
+      <div class="flex flex-col items-start gap-6 lg:flex-row">
+        <div class="w-full min-w-0 flex-1 space-y-3">
           <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
             <PieceSelectCard
               v-for="item in store.numberedPieces"
@@ -241,16 +244,15 @@ const assignLibrary = () => {
           <p v-if="patternLoadError" class="text-xs text-destructive" role="alert">
             {{ patternLoadError }}
           </p>
-        </section>
+        </div>
 
+        <FabricGroupsPanel
+          :can-add-fabric="hasSelection"
+          @select-group="selectGroup"
+          @add-fabric="openFabricDialog"
+        />
       </div>
-
-      <FabricGroupsPanel
-        :can-add-fabric="hasSelection"
-        @select-group="selectGroup"
-        @add-fabric="openFabricDialog"
-      />
-    </div>
+    </section>
 
     <Dialog :open="fabricDialogOpen" @update:open="setFabricDialogOpen">
       <DialogContent

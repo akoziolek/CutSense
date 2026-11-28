@@ -9,6 +9,8 @@ import {
   Loader2,
   LogIn,
   Maximize2,
+  PanelLeftClose,
+  PanelLeftOpen,
   RotateCw,
   RulerDimensionLine,
   Save,
@@ -28,6 +30,8 @@ import OptimizationPreview from '@/components/optimizations/OptimizationPreview.
 import SaveOptimizationModal from '@/components/optimizations/SaveOptimizationModal.vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import AppImage from '@/components/common/AppImage.vue'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -79,10 +83,13 @@ const {
   downloadPdf,
 } = useOptimizationGroup(source)
 
+const activeTab = ref('0')
+const isFabricSidebarCollapsed = ref(false)
 const isSaveOpen = ref(false)
 const isEditOpen = ref(false)
 const isExpanded = ref(false)
 const isDownloadingAll = ref(false)
+
 const downloadAllPdfs = async (format: 'a4' | 'actual') => {
   if (isDownloadingAll.value || downloadingKey.value !== null) return
 
@@ -153,11 +160,11 @@ watch(
     onCleanup(() => {
       signal.active = false
     })
+    activeTab.value = '0'
     void fetchAll(signal)
   },
   { immediate: true },
 )
-
 </script>
 
 <template>
@@ -218,11 +225,11 @@ watch(
             <template v-if="items.length && totals.wasSuccessful && !isSavedGroup && !allSaved">
               <Button
                 v-if="auth.user"
-                class="h-9 px-4 gap-2 rounded-lg border border-foreground text-foreground bg-brand-pink/50 hover:bg-brand-pink/80 cursor-pointer font-medium shadow-2xs"
+                class="h-9 cursor-pointer gap-2 rounded-lg border border-foreground bg-brand-pink/50 px-4 font-medium text-foreground shadow-2xs hover:bg-brand-pink/80"
                 @click="isSaveOpen = true"
               >
                 <Save class="h-4.5 w-4.5" />
-                Save all ({{ items.length }})
+                Save
               </Button>
               <Button
                 v-else
@@ -264,202 +271,242 @@ watch(
       />
 
       <template v-else-if="items.length">
-        <!-- one sidebar item per fabric -->
         <Tabs
-          default-value="0"
+          v-model="activeTab"
           orientation="vertical"
-          class="grid grid-cols-1 gap-4 lg:grid-cols-[12rem_minmax(0,1fr)] lg:items-start"
+          class="grid grid-cols-1 gap-4 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start"
         >
-          <TabsList class="h-auto w-full flex-row flex-wrap justify-start gap-1 lg:sticky lg:top-6 lg:w-full lg:flex-col lg:items-stretch lg:justify-start">
-            <TabsTrigger
+          <aside
+            class="flex h-auto w-full shrink-0 flex-col gap-2 rounded-md border border-muted bg-card p-3 shadow-xs transition-[width] lg:sticky lg:top-6 lg:mt-9 lg:h-[520px]"
+            :class="isFabricSidebarCollapsed ? 'lg:w-[70px]' : 'lg:w-60'"
+          >
+            <div
+              class="flex w-full shrink-0 items-center justify-between border-b border-border/60 pb-2.5 lg:h-8"
+              :class="isFabricSidebarCollapsed ? 'lg:justify-center' : 'px-0.5'"
+            >
+              <h3
+                class="truncate text-xs font-bold font-inter uppercase tracking-wider text-foreground"
+                :class="isFabricSidebarCollapsed ? 'lg:hidden' : ''"
+              >
+                {{ t('optimizations.fabricsInRun') }}
+              </h3>
+              <button
+                type="button"
+                class="hidden rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:flex"
+                :title="
+                  t(
+                    isFabricSidebarCollapsed
+                      ? 'patterns.expandSidebar'
+                      : 'patterns.collapseSidebar',
+                  )
+                "
+                @click="isFabricSidebarCollapsed = !isFabricSidebarCollapsed"
+              >
+                <PanelLeftOpen v-if="isFabricSidebarCollapsed" class="h-4 w-4" />
+                <PanelLeftClose v-else class="h-4 w-4" />
+              </button>
+            </div>
+
+            <TabsList
+              class="flex min-h-0 w-full flex-1 flex-row items-stretch justify-start gap-2 overflow-x-auto rounded-none bg-transparent p-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto"
+            >
+              <TabsTrigger
+                v-for="(o, i) in items"
+                :key="i"
+                :value="String(i)"
+                :aria-label="fabricTitle(o, i)"
+                :title="fabricTitle(o, i)"
+                class="h-11 min-h-0 w-56 flex-none shrink-0 justify-start gap-2.5 rounded-lg border border-border/30 bg-muted/20 p-0 text-left text-foreground hover:bg-muted/40 data-[state=active]:border-brand-violet data-[state=active]:!bg-brand-violet/40 data-[state=active]:font-semibold data-[state=active]:text-foreground lg:w-full"
+              >
+              <div class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/40 bg-muted">
+                <AppImage
+                  v-if="o.fabric.pictureUrl"
+                  :src="o.fabric.pictureUrl"
+                  :alt="o.fabric.name ?? fabricTitle(o, i)"
+                  :show-message="false"
+                  img-class="h-full w-full rounded-md object-cover"
+                />
+                <svg
+                  v-else
+                  :viewBox="`0 0 ${Math.max(o.fabric.widthMm, 1)} ${Math.max(o.fabric.lengthMm, 1)}`"
+                  preserveAspectRatio="xMidYMid meet"
+                  overflow="visible"
+                  class="block size-7"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="0"
+                    y="0"
+                    :width="Math.max(o.fabric.widthMm, 1)"
+                    :height="Math.max(o.fabric.lengthMm, 1)"
+                    class="fill-brand-violet/25 stroke-brand-violet"
+                    stroke-width="1.5"
+                    vector-effect="non-scaling-stroke"
+                  />
+                </svg>
+              </div>
+
+                <span
+                  class="min-w-0 flex-1 pr-2 lg:block"
+                  :class="isFabricSidebarCollapsed ? 'lg:hidden' : ''"
+                >
+                  <span class="block truncate text-xs font-semibold leading-tight">
+                    {{ fabricTitle(o, i) }}
+                  </span>
+                  <span class="block truncate text-[10px] font-mono leading-tight text-muted-foreground">
+                    {{ o.fabric.widthMm }} × {{ o.fabric.lengthMm }} mm
+                  </span>
+                </span>
+              </TabsTrigger>
+            </TabsList>
+          </aside>
+
+          <div class="min-w-0">
+            <TabsContent
               v-for="(o, i) in items"
               :key="i"
               :value="String(i)"
-              class="w-auto justify-start lg:w-full lg:h-12 lg:justify-start"
+              class="mt-0 min-w-0"
             >
-              {{ fabricTitle(o, i) }}
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent
-            v-for="(o, i) in items"
-            :key="i"
-            :value="String(i)"
-            class="min-w-0"
-          >
-            <div class="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-start">
-              <div :class="isExpanded ? 'lg:col-span-2' : 'lg:col-span-1'" class="w-full space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                  <h2 class="text-xl font-bold font-inter tracking-tight">
-                    {{ t('optimizations.placementOfPieces') }}
-                  </h2>
-                </div>
-
-                <ErrorState
-                  v-if="!o.wasSuccessful"
-                  :title="t('optimizations.unsuccessful')"
-                  :message="t('optimizations.failedDescription')"
-                  :code="t('common.errors.errorCode')"
-                />
-                <OptimizationPreview
-                  v-else
-                  v-model:is-expanded="isExpanded"
-                  :fabric-shape="layouts[i]!.fabricBoundary"
-                  :pieces="layouts[i]!.pieces"
-                  :coordinate-origin-mm="layouts[i]!.coordinateOriginMm"
-                  :canvas-width-mm="layouts[i]!.widthMm"
-                  :canvas-height-mm="layouts[i]!.heightMm"
-                  :seam-allowance-mm="o.seamAllowanceMm"
-                  :cutting-allowance-mm="o.cuttingAllowanceMm"
-                  :photo-url="null"
-                />
-              </div>
-
-              <div
-                v-if="o.wasSuccessful"
-                :class="
-                  isExpanded
-                    ? 'grid grid-cols-1 gap-8 pt-2 lg:col-span-2 lg:grid-cols-2'
-                    : 'space-y-7 lg:col-span-1'
-                "
-              >
-                <section class="space-y-3">
-                  <h2 class="text-xl font-bold font-inter tracking-tight">
-                    {{ t('optimizations.detailsTitle') }}
-                  </h2>
-                  <DetailsCard :meta-items="metaItems(o)">
-                    <div class="space-y-3 text-sm">
-                      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <Layers class="h-4 w-4 shrink-0" />
-                        <RouterLink
-                          v-if="o.fabric.fabricId"
-                          :to="`/fabrics/${o.fabric.fabricId}`"
-                          class="font-bold font-inter hover:underline"
-                        >
-                          {{
-                            o.fabric.name ??
-                            `${t('optimizations.libraryFabric')} #${o.fabric.fabricId}`
-                          }}
-                        </RouterLink>
-                        <span v-else class="font-bold font-inter">
-                          {{ t('optimizations.customFabric') }}
-                        </span>
-                        <span class="text-xs text-muted-foreground">
-                          {{ o.fabric.widthMm }} × {{ o.fabric.lengthMm }} mm
-                        </span>
-                      </div>
-
-                      <div v-if="o.pattern" class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <Shapes class="h-4 w-4 shrink-0" />
-                        <RouterLink
-                          :to="`/patterns/${o.pattern.id}`"
-                          class="font-bold font-inter hover:underline"
-                        >
-                          {{ o.pattern.name }}
-                        </RouterLink>
-                        <span class="text-xs text-muted-foreground">
-                          {{ t('common.details.size') }}: {{ o.pattern.size }}
-                        </span>
-                      </div>
+              <template v-if="activeTab === String(i)">
+                <div class="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start">
+                  <div
+                    :class="isExpanded ? 'lg:col-span-2' : 'lg:col-span-1'"
+                    class="w-full min-w-0 space-y-3"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <h2 class="text-xl font-bold font-inter tracking-tight">
+                        {{ t('optimizations.placementOfPieces') }}
+                      </h2>
                     </div>
-                  </DetailsCard>
-                </section>
 
-                <section class="space-y-3">
-                  <h2 class="text-xl font-bold font-inter tracking-tight">
-                    {{ t('optimizations.statistics') }} · {{ fabricTitle(o, i) }}
-                  </h2>
-                  <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    <StatCard
-                      :label="t('optimizations.remainingFabric')"
-                      :value="formatAreaM2(o.stats.remainingFabricArea)"
-                      :subtext="`${o.stats.remainingFabricPercentage}% ${t('optimizations.ofTotalFabric')}`"
-                      :icon="RulerDimensionLine"
+                    <ErrorState
+                      v-if="!o.wasSuccessful"
+                      :title="t('optimizations.unsuccessful')"
+                      :message="t('optimizations.failedDescription')"
+                      :code="t('common.errors.errorCode')"
                     />
-                    <StatCard
-                      :label="t('optimizations.waste')"
-                      :value="formatAreaM2(o.stats.wasteArea)"
-                      :icon="Scissors"
-                    >
-                      <template #subtext>
-                        <span class="font-semibold text-destructive">{{ o.stats.wastePercentage }}%</span>
-                        {{ t('optimizations.ofTotalFabric') }}
-                      </template>
-                    </StatCard>
-                    <StatCard
-                      :label="t('optimizations.usableScraps')"
-                      :value="formatAreaM2(o.stats.usableScrapsArea)"
-                      :icon="RotateCw"
-                    >
-                      <template #subtext>
-                        <span class="font-semibold text-brand-green-foreground">
-                          {{ o.stats.usableScrapsPercentage }}%
-                        </span>
-                        {{ t('optimizations.ofTotalFabric') }}
-                      </template>
-                    </StatCard>
-                    <StatCard
-                      :label="t('optimizations.executionTime')"
-                      :value="`${o.executionTime} ms`"
-                      :icon="Timer"
+                    <OptimizationPreview
+                      v-else
+                      v-model:is-expanded="isExpanded"
+                      :fabric-shape="layouts[i]!.fabricBoundary"
+                      :pieces="layouts[i]!.pieces"
+                      :coordinate-origin-mm="layouts[i]!.coordinateOriginMm"
+                      :canvas-width-mm="layouts[i]!.widthMm"
+                      :canvas-height-mm="layouts[i]!.heightMm"
+                      :seam-allowance-mm="o.seamAllowanceMm"
+                      :cutting-allowance-mm="o.cuttingAllowanceMm"
+                      :photo-url="null"
                     />
                   </div>
-                </section>
-              </div>
-            </div>
-          </TabsContent>
-        </Tabs>
 
-                <!-- combined statistics -->
-        <section class="space-y-3">
-          <h2 class="text-xl font-bold font-inter tracking-tight">
-            {{ t('optimizations.statistics') }}
-          </h2>
-          <p v-if="!totals.wasSuccessful" class="text-sm text-destructive" role="alert">
-            {{ t('optimizations.failedDescription') }}
-          </p>
+                  <div
+                    :class="
+                      isExpanded
+                        ? 'grid grid-cols-1 gap-8 pt-2 lg:col-span-2 lg:grid-cols-2'
+                        : 'min-w-0 space-y-7 lg:col-span-1'
+                    "
+                  >
+                    <section v-if="o.wasSuccessful" class="space-y-3">
+                      <h2 class="text-xl font-bold font-inter tracking-tight">
+                        {{ t('optimizations.detailsTitle') }}
+                      </h2>
+                      <DetailsCard :meta-items="metaItems(o)">
+                        <div class="space-y-3 text-sm">
+                          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <Layers class="h-4 w-4 shrink-0" />
+                            <RouterLink
+                              v-if="o.fabric.fabricId"
+                              :to="`/fabrics/${o.fabric.fabricId}`"
+                              class="font-bold font-inter hover:underline"
+                            >
+                              {{
+                                o.fabric.name ??
+                                `${t('optimizations.libraryFabric')} #${o.fabric.fabricId}`
+                              }}
+                            </RouterLink>
+                            <span v-else class="font-bold font-inter">
+                              {{ t('optimizations.customFabric') }}
+                            </span>
+                            <span class="text-xs text-muted-foreground">
+                              {{ o.fabric.widthMm }} × {{ o.fabric.lengthMm }} mm
+                            </span>
+                          </div>
 
-          <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            <StatCard label="Fabrics" :value="items.length" :icon="Layers" />
-            <StatCard
-              label="Total fabric length used"
-              :value="formatLengthM(totals.minLengthMm)"
-              :icon="RulerDimensionLine"
-            />
-            <StatCard
-              :label="t('optimizations.remainingFabric')"
-              :value="formatAreaM2(totals.remaining)"
-              :subtext="`${totals.remainingPct}% ${t('optimizations.ofTotalFabric')}`"
-              :icon="RulerDimensionLine"
-            />
-            <StatCard
-              :label="t('optimizations.waste')"
-              :value="formatAreaM2(totals.waste)"
-              :icon="Scissors"
-            >
-              <template #subtext>
-                <span class="font-semibold text-destructive">{{ totals.wastePct }}%</span>
-                {{ t('optimizations.ofTotalFabric') }}
+                          <div v-if="o.pattern" class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <Shapes class="h-4 w-4 shrink-0" />
+                            <RouterLink
+                              :to="`/patterns/${o.pattern.id}`"
+                              class="font-bold font-inter hover:underline"
+                            >
+                              {{ o.pattern.name }}
+                            </RouterLink>
+                            <span class="text-xs text-muted-foreground">
+                              {{ t('common.details.size') }}: {{ o.pattern.size }}
+                            </span>
+                          </div>
+                        </div>
+                      </DetailsCard>
+                    </section>
+
+                    <section class="space-y-3">
+                      <h2 class="text-xl font-bold font-inter tracking-tight">
+                        {{ t('optimizations.statistics') }}
+                      </h2>
+                      <p v-if="!totals.wasSuccessful" class="text-sm text-destructive" role="alert">
+                        {{ t('optimizations.failedDescription') }}
+                      </p>
+
+                      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                        <StatCard label="Fabrics" :value="items.length" :icon="Layers" />
+                        <StatCard
+                          label="Total fabric length used"
+                          :value="formatLengthM(totals.minLengthMm)"
+                          :icon="RulerDimensionLine"
+                        />
+                        <StatCard
+                          :label="t('optimizations.remainingFabric')"
+                          :value="formatAreaM2(totals.remaining)"
+                          :subtext="`${totals.remainingPct}% ${t('optimizations.ofTotalFabric')}`"
+                          :icon="RulerDimensionLine"
+                        />
+                        <StatCard
+                          :label="t('optimizations.waste')"
+                          :value="formatAreaM2(totals.waste)"
+                          :icon="Scissors"
+                        >
+                          <template #subtext>
+                            <span class="font-semibold text-destructive">
+                              {{ totals.wastePct }}%
+                            </span>
+                            {{ t('optimizations.ofTotalFabric') }}
+                          </template>
+                        </StatCard>
+                        <StatCard
+                          :label="t('optimizations.usableScraps')"
+                          :value="formatAreaM2(totals.usable)"
+                          :icon="RotateCw"
+                        >
+                          <template #subtext>
+                            <span class="font-semibold text-brand-green-foreground">
+                              {{ totals.usablePct }}%
+                            </span>
+                            {{ t('optimizations.ofTotalFabric') }}
+                          </template>
+                        </StatCard>
+                        <StatCard
+                          :label="t('optimizations.executionTime')"
+                          :value="`${totals.executionTime} ms`"
+                          :icon="Timer"
+                        />
+                      </div>
+                    </section>
+                  </div>
+                </div>
               </template>
-            </StatCard>
-            <StatCard
-              :label="t('optimizations.usableScraps')"
-              :value="formatAreaM2(totals.usable)"
-              :icon="RotateCw"
-            >
-              <template #subtext>
-                <span class="font-semibold text-brand-green-foreground">{{ totals.usablePct }}%</span>
-                {{ t('optimizations.ofTotalFabric') }}
-              </template>
-            </StatCard>
-            <StatCard
-              :label="t('optimizations.executionTime')"
-              :value="`${totals.executionTime} ms`"
-              :icon="Timer"
-            />
+            </TabsContent>
           </div>
-        </section>
-        
+        </Tabs>
       </template>
     </div>
 

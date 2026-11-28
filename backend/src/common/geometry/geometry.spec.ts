@@ -27,9 +27,9 @@ describe('placePiece', () => {
       }),
     ).toEqual([
       { x: 10, y: 20 },
-      { x: 10, y: 10 },
-      { x: 15, y: 10 },
-      { x: 15, y: 20 },
+      { x: 10, y: 30 },
+      { x: 5, y: 30 },
+      { x: 5, y: 20 },
     ]);
   });
 
@@ -41,9 +41,9 @@ describe('placePiece', () => {
         isMirrored: true,
       }),
     ).toEqual([
-      { x: 5, y: 20 },
-      { x: 5, y: 10 },
-      { x: 10, y: 10 },
+      { x: 15, y: 20 },
+      { x: 15, y: 30 },
+      { x: 10, y: 30 },
       { x: 10, y: 20 },
     ]);
   });
@@ -93,6 +93,18 @@ describe('placePiece', () => {
       { x: 700, y: 400 },
       { x: 400, y: 400 },
       { x: 400, y: 500 },
+    ]);
+
+    expect(
+      placePiece(rect, {
+        ...placement,
+        fabricGrainline: 90,
+      }),
+    ).toEqual([
+      { x: 10, y: 20 },
+      { x: 10, y: 10 },
+      { x: 15, y: 10 },
+      { x: 15, y: 20 },
     ]);
   });
 });

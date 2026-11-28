@@ -49,18 +49,24 @@ import {
   OptimizationPdfService,
   type OptimizationPdfFormat,
 } from './pdf/optimization-pdf.service.js';
-import { SaveOptimizationGroupDto } from './dto/save-optimization-group.dto.js';
-
-enum PdfFormatParam {
-  A4 = 'a4',
-  ACTUAL = 'actual',
-}
+import { UpdateRunPlacementsDto } from './dto/update-run-placement.dto.js';
+import { DefaultValuePipe } from '@nestjs/common';
 import { OptimizationFilterOptionsDto } from './dto/optimization-filter-options.dto.js';
 import {
   BulkDeleteDto,
   BulkDeleteResponseDto,
 } from '../../common/dto/bulk-delete.dto.js';
 import { RenameOptimizationDto } from './dto/rename-optimization.dto.js';
+
+enum PdfFormatParam {
+  A4 = 'a4',
+  ACTUAL = 'actual',
+}
+
+enum PdfLangParam {
+  PL = 'pl',
+  EN = 'en',
+}
 
 @Controller('optimizations')
 @ApiTags('Optimizations')
@@ -161,6 +167,29 @@ export class OptimizationController {
     return this.optimizationsService.getRun(runId, user?.id);
   }
 
+  @Patch('runs/:runId/placements')
+  @OptionalAuth()
+  @ApiCookieAuth('session')
+  @ApiOperation({
+    summary: 'Update piece positions in an unsaved optimization run',
+  })
+  @ApiParam({ name: 'runId', type: String })
+  @ApiBody({ type: UpdateRunPlacementsDto })
+  @ApiOkResponse({ type: OptimizationViewDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid placement indices or run cannot be modified.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The run expired, does not exist or belongs to someone else.',
+  })
+  updateRunPlacements(
+    @Param('runId', ParseUUIDPipe) runId: string,
+    @Body() dto: UpdateRunPlacementsDto,
+    @OptionalUser() user?: AuthUser,
+  ): Promise<OptimizationViewDto> {
+    return this.optimizationsService.updateRunPlacements(runId, dto, user?.id);
+  }
+
   @Post('runs/:runId/save')
   @HttpCode(HttpStatus.OK)
   @ApiCookieAuth('session')
@@ -240,11 +269,13 @@ export class OptimizationController {
   private async sendPdfResponse(
     view: OptimizationViewDto,
     format: PdfFormatParam,
+    lang: PdfLangParam,
     res: Response,
   ): Promise<StreamableFile> {
     const { buffer, filename } = await this.optimizationPdfService.generate(
       view,
       format as OptimizationPdfFormat,
+      lang,
     );
     res.set({
       'Content-Type': 'application/pdf',
@@ -259,14 +290,23 @@ export class OptimizationController {
   @ApiOperation({
     summary: 'Download optimization run layout as PDF (A4 or 1:1 actual size)',
   })
+  @ApiBadRequestResponse({
+    description: 'Invalid PDF format or the optimization layout is incomplete.',
+  })
   async downloadRunPdf(
     @Param('runId', ParseUUIDPipe) runId: string,
     @Query('format', new ParseEnumPipe(PdfFormatParam)) format: PdfFormatParam,
+    @Query(
+      'lang',
+      new DefaultValuePipe(PdfLangParam.EN),
+      new ParseEnumPipe(PdfLangParam),
+    )
+    lang: PdfLangParam,
     @Res({ passthrough: true }) res: Response,
     @OptionalUser() user?: AuthUser,
   ): Promise<StreamableFile> {
     const view = await this.optimizationsService.getRun(runId, user?.id);
-    return this.sendPdfResponse(view, format, res);
+    return this.sendPdfResponse(view, format, lang, res);
   }
 
   @Get(':id/pdf')
@@ -275,14 +315,23 @@ export class OptimizationController {
     summary:
       'Download saved optimization layout as PDF (A4 or 1:1 actual size)',
   })
+  @ApiBadRequestResponse({
+    description: 'Invalid PDF format or the optimization layout is incomplete.',
+  })
   async downloadSavedPdf(
     @Param('id', ParseIntPipe) id: number,
     @Query('format', new ParseEnumPipe(PdfFormatParam)) format: PdfFormatParam,
+    @Query(
+      'lang',
+      new DefaultValuePipe(PdfLangParam.EN),
+      new ParseEnumPipe(PdfLangParam),
+    )
+    lang: PdfLangParam,
     @Res({ passthrough: true }) res: Response,
     @CurrentUser() user: AuthUser,
   ): Promise<StreamableFile> {
     const view = await this.optimizationsService.getSaved(id, user.id);
-    return this.sendPdfResponse(view, format, res);
+    return this.sendPdfResponse(view, format, lang, res);
   }
 
   @Get('filter-options')

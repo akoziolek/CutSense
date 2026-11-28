@@ -101,7 +101,7 @@ async function onCancel() {
     @update:open="(v) => !v && closeLogin()"
     @login="login()"
   />
-  <NickNameModal
+  <NicknameModal
     v-else-if="activeModal === 'registration'"
     :open="true"
     :user-name="googleName"

@@ -152,15 +152,22 @@
     {
       "idx": 21,
       "version": "7",
-      "when": 1795436244949,
-      "tag": "0021_add_group_id_col",
+      "when": 1795368036077,
+      "tag": "0021_change_min_fabric_size_type",
       "breakpoints": true
     },
     {
       "idx": 22,
       "version": "7",
-      "when": 1795620752422,
-      "tag": "0022_add_grainline_col_to_optimization_results_tab",
+      "when": 1795372566131,
+      "tag": "0022_remove_min_len_from_optimization_result",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795462803279,
+      "tag": "0023_add_localized_text",
       "breakpoints": true
     }
   ]

@@ -63,7 +63,6 @@ describe('toEngineInput', () => {
           { x: 10, y: 20 },
           { x: 0, y: 20 },
         ],
-        grainline: 0,
         seamAllowance: 0,
         cuttingAllowance: 0,
         constraints: [
@@ -118,8 +117,15 @@ describe('toEngineInput', () => {
         { x: 0, y: 200 },
       ],
     });
-    input.pieces.push({ ...input.pieces[0]!, direction: 90 });
-    expect(toEngineInput(input, 2).pieces.map(({ id }) => id)).toEqual([1, 2]);
+    input.pieces.push({
+      ...input.pieces[0]!,
+      patternPieceId: 18,
+      grainline: 25,
+      direction: 90,
+    });
+    const engineInput = toEngineInput(input, 2);
+    expect(engineInput.pieces.map(({ id }) => id)).toEqual([1, 2]);
+    expect(engineInput.pieces[1]!.constraints[0]!.rotationAngle).toBe(115);
 
     const result = fromEngineResult(
       {
@@ -149,7 +155,7 @@ describe('toEngineInput', () => {
             id: 2,
             x: 10,
             y: 20,
-            rotationAngle: 90,
+            rotationAngle: 115,
             isMirrored: false,
             isFlipped180: false,
           },
@@ -158,6 +164,9 @@ describe('toEngineInput', () => {
       input.pieces,
     );
 
-    expect(result.positions.map(({ id }) => id)).toEqual([17, 17]);
+    expect(result.positions.map(({ id }) => id)).toEqual([17, 18]);
+    expect(result.positions.map(({ rotationAngle }) => rotationAngle)).toEqual([
+      0, 90,
+    ]);
   });
 });

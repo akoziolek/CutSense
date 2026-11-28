@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   ArrowDown,
@@ -36,7 +36,7 @@ import { useListQuery } from '@/composables/lists/useListQuery'
 import type { SortOption } from '@/types/common'
 import { usePagedList } from '@/composables/lists/usePagedList'
 import { useSelection } from '@/composables/lists/useSelection'
-import { formatCardDate } from '@/utils/formatCardDate'
+import { formatCardDate } from '@/utils/formatData'
 import {
   countActiveFilters,
   emptyFilters,
@@ -65,10 +65,20 @@ const props = withDefaults(
   },
 )
 
-const emit = defineEmits<{ (e: 'loaded', total: number): void }>()
+const emit = defineEmits<{
+  (e: 'loaded', total: number): void
+  (e: 'update:selectionMode', value: boolean): void
+}>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
+const router = useRouter()
+
+const handleRowClick = (id: number) => {
+  if (selectionMode.value) return
+  if (window.getSelection()?.toString()) return
+  router.push({ name: 'OptimizationDetails', params: { id } })
+}
 
 const PAGE_SIZE = 12
 const COLUMNS: { field: OptimizationSortField; labelKey: string }[] = [
@@ -196,6 +206,7 @@ const { data, showSkeleton, error, refetch } = usePagedList<OptimizationListResp
 })
 
 watch(data, (value) => value && emit('loaded', value.total))
+watch(selectionMode, (value) => emit('update:selectionMode', value))
 
 const target = ref<OptimizationListItem | null>(null)
 const confirmOpen = ref(false)
@@ -319,7 +330,7 @@ const handleRename = async (name: string) => {
                     :for="`filter-algorithm-${algorithm.id}`"
                     class="cursor-pointer text-xs font-normal"
                   >
-                    {{ algorithm.name }}
+                    {{ localizedText(algorithm.name, locale) }}
                   </Label>
                 </div>
               </div>
@@ -353,7 +364,7 @@ const handleRename = async (name: string) => {
         </Button>
       </template>
 
-      <div class="overflow-hidden rounded-xl border border-muted">
+      <div class="overflow-hidden rounded-md border border-muted">
         <Table>
           <TableHeader class="bg-brand-green">
             <TableRow class="hover:bg-transparent">
@@ -391,9 +402,10 @@ const handleRename = async (name: string) => {
             <SelectableRow
               v-for="item in data?.items ?? []"
               :key="item.id"
-              :selection-enabled="!props.compact"
-              :selectable="!props.compact && selectionMode"
-              :selected="!props.compact && isSelected(item.id)"
+              :selectable="selectionMode"
+              :selected="isSelected(item.id)"
+              class="cursor-pointer"
+              @click="handleRowClick(item.id)"
               @toggle-select="toggleSelect(item.id)"
               @long-press="selectFromGesture(item.id)"
               @contextmenu="onContextMenu($event, item.id)"

@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { FabricFilters, FabricSort } from '@/types/fabric'
-import { formatCardDate } from '@/utils/formatCardDate'
+import { formatCardDate } from '@/utils/formatData'
 import { useFavouriteToggle } from '@/composables/resources/useFavouriteToggle'
 import { SearchX } from 'lucide-vue-next'
 import {
@@ -30,8 +30,6 @@ import { useSelection } from '@/composables/lists/useSelection'
 import BulkDeleteControls from '@/components/common/BulkDeleteControls.vue'
 import { useResourceTags } from '@/composables/resources/useResourceTags'
 import { useFabricsList } from '@/composables/fabrics/useFabricsLists'
-
-// load tags z inneog composable
 
 const PAGE_SIZE = 12
 const DEFAULT_SORT: FabricSort = 'date_desc'
@@ -342,7 +340,7 @@ const noSpinner =
               :key="fabric.id"
               :to="{ name: 'FabricDetails', params: { id: fabric.id } }"
               :title="fabric.name"
-              :meta="`${formatCardDate(fabric.createdAt)} • ${(fabric.areaMm2 / 1_000_000).toFixed(1)} m²`"
+              :meta="`${formatCardDate(fabric.createdAt)} • ${(fabric.areaMm2 / 1_000_000).toFixed(2)} m²`"
               :image-url="fabric.pictureUrl"
               :is-favourite="fabric.isFavourite"
               :selectable="selectionMode"
@@ -366,7 +364,7 @@ const noSpinner =
       </Transition>
     </div>
 
-    <FloatingButton :to="{ name: 'AddFabric' }" />
+    <FloatingButton v-if="!selectionMode" :to="{ name: 'AddFabric' }" />
     <BulkDeleteControls
       base-path="/fabrics"
       noun="fabric"

@@ -37,6 +37,7 @@ import type { SortOption } from '@/types/common'
 import { usePagedList } from '@/composables/lists/usePagedList'
 import { useSelection } from '@/composables/lists/useSelection'
 import { formatCardDate } from '@/utils/formatData'
+import { localizedText } from '@/utils/localizedText'
 import {
   countActiveFilters,
   emptyFilters,
@@ -74,10 +75,10 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const handleRowClick = (id: number) => {
+const handleRowClick = (item: OptimizationListItem) => {
   if (selectionMode.value) return
   if (window.getSelection()?.toString()) return
-  router.push({ name: 'OptimizationDetails', params: { id } })
+  router.push(optimizationRoute(item))
 }
 
 const PAGE_SIZE = 12
@@ -405,7 +406,7 @@ const handleRename = async (name: string) => {
               :selectable="selectionMode"
               :selected="isSelected(item.id)"
               class="cursor-pointer"
-              @click="handleRowClick(item.id)"
+              @click="handleRowClick(item)"
               @toggle-select="toggleSelect(item.id)"
               @long-press="selectFromGesture(item.id)"
               @contextmenu="onContextMenu($event, item.id)"

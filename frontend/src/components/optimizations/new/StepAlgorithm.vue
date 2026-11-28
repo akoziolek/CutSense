@@ -29,12 +29,6 @@ const {
   runOptimization,
 } = useRunOptimization()
 
-const getAlgorithmIcon = (algorithm: OptimizationAlgorithm): Component => {
-  if (algorithm.id === 1) return ArrowDownWideNarrow
-  if (algorithm.id === 2) return RotateCw
-  return Sparkles
-}
-
 onMounted(load)
 
 const handleSubmit = async () => {
@@ -87,7 +81,10 @@ const handleSubmit = async () => {
         @select="store.selectAlgorithm(algorithm.id)"
       >
         <template #icon>
-          <component :is="getOptimizationAlgorithmIcon(algorithm.name)" class="size-8" />
+          <component
+            :is="getOptimizationAlgorithmIcon(localizedText(algorithm.name, locale))"
+            class="size-8"
+          />
         </template>
       </SelectableOptionCard>
     </div>

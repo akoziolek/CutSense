@@ -11,7 +11,7 @@ import QuickAction from '@/components/home/QuickAction.vue'
 import RecentSection from '@/components/home/RecentSection.vue'
 import StatCard from '@/components/common/StatCard.vue'
 import { useAuth } from '@/stores/authStore'
-import { formatCardDate } from '@/utils/formatCardDate'
+import { formatCardDate } from '@/utils/formatData'
 import type {
   OptimizationListResponse,
 } from '@/types/optimization'

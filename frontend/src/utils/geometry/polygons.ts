@@ -163,124 +163,12 @@ export function validateAllPiecesPlacement(params: {
   const prepared = params.piecesPoints.map((pts) => {
     if (pts.length < 3) return null
     const overlapPoly = offsetPolygonMm(pts, allowance)
-    const fabricPoly =
-      allowance === allowance
-        ? overlapPoly
-        : offsetPolygonMm(pts, allowance)
 
     return {
       overlapPath: toPath64(overlapPoly),
       overlapBounds: getGeometryBoundsMm([overlapPoly]),
-      fabricPath: toPath64(fabricPoly),
-      fabricBounds: getGeometryBoundsMm([fabricPoly]),
-    }
-  })
-
-  const hasOverlap = new Array<boolean>(count).fill(false)
-  const isOutOfBounds = new Array<boolean>(count).fill(false)
-
-  for (let i = 0; i < count; i++) {
-    const a = prepared[i]
-    if (!a) continue
-
-    for (let j = i + 1; j < count; j++) {
-      const b = prepared[j]
-      if (!b || !boundsOverlap(a.overlapBounds, b.overlapBounds)) continue
-
-      const overlapPaths = Clipper.intersect([a.overlapPath], [b.overlapPath], FillRule.NonZero)
-      const overlapAreaMm2 = fromPaths64(overlapPaths).reduce(
-        (sum, poly) => sum + getPolygonAreaMm2(poly),
-        0,
-      )
-
-      if (overlapAreaMm2 > PLACEMENT_AREA_TOLERANCE_MM2) {
-        hasOverlap[i] = true
-        hasOverlap[j] = true
-      }
-    }
-  }
-
-  if (fabricPath && fabricBounds) {
-    for (let i = 0; i < count; i++) {
-      const item = prepared[i]
-      if (!item) continue
-
-      if (params.fabricBoundary.length === 4 && isInsideBounds(item.fabricBounds, fabricBounds)) {
-        continue
-      }
-
-      const outsidePaths = Clipper.difference([item.fabricPath], [fabricPath], FillRule.NonZero)
-      const outsideAreaMm2 = fromPaths64(outsidePaths).reduce(
-        (sum, poly) => sum + getPolygonAreaMm2(poly),
-        0,
-      )
-
-      if (outsideAreaMm2 > PLACEMENT_AREA_TOLERANCE_MM2) {
-        isOutOfBounds[i] = true
-      }
-    }
-  }
-
-  return prepared.map((_, i) => {
-    if (isOutOfBounds[i]) return { valid: false, reason: 'out_of_bounds' }
-    if (hasOverlap[i]) return { valid: false, reason: 'overlap' }
-    return { valid: true }
-  })
-}
-
-export function validateSinglePieceAtIndex(params: {
-  targetIndex: number
-  piecesPoints: [number, number][][]
-  fabricBoundary: [number, number][]
-  totalAllowanceMm: number
-}): PieceBatchValidationResult {
-  const results = validateAllPiecesPlacement({
-    piecesPoints: params.piecesPoints,
-    fabricBoundary: params.fabricBoundary,
-    totalAllowanceMm: params.totalAllowanceMm,
-  })
-  return results[params.targetIndex] ?? { valid: true }
-}
-
-const boundsOverlap = (a: GeometryBoundsMm, b: GeometryBoundsMm): boolean =>
-  a.originMm.minX <= b.originMm.minX + b.widthMm &&
-  a.originMm.minX + a.widthMm >= b.originMm.minX &&
-  a.originMm.minY <= b.originMm.minY + b.heightMm &&
-  a.originMm.minY + a.heightMm >= b.originMm.minY
-
-const isInsideBounds = (inner: GeometryBoundsMm, outer: GeometryBoundsMm): boolean =>
-  inner.originMm.minX >= outer.originMm.minX &&
-  inner.originMm.minX + inner.widthMm <= outer.originMm.minX + outer.widthMm &&
-  inner.originMm.minY >= outer.originMm.minY &&
-  inner.originMm.minY + inner.heightMm <= outer.originMm.minY + outer.heightMm
-
-export function validateAllPiecesPlacement(params: {
-  piecesPoints: [number, number][][]
-  fabricBoundary: [number, number][]
-  totalAllowanceMm: number
-}): PieceBatchValidationResult[] {
-  const count = params.piecesPoints.length
-  if (count === 0) return []
-
-  const allowance = Math.max(0, params.totalAllowanceMm)
-
-  const hasFabric = params.fabricBoundary.length >= 3
-  const fabricPath = hasFabric ? toPath64(params.fabricBoundary) : null
-  const fabricBounds = hasFabric ? getGeometryBoundsMm([params.fabricBoundary]) : null
-
-  const prepared = params.piecesPoints.map((pts) => {
-    if (pts.length < 3) return null
-    const overlapPoly = offsetPolygonMm(pts, allowance)
-    const fabricPoly =
-      allowance === allowance
-        ? overlapPoly
-        : offsetPolygonMm(pts, allowance)
-
-    return {
-      overlapPath: toPath64(overlapPoly),
-      overlapBounds: getGeometryBoundsMm([overlapPoly]),
-      fabricPath: toPath64(fabricPoly),
-      fabricBounds: getGeometryBoundsMm([fabricPoly]),
+      fabricPath: toPath64(overlapPoly),
+      fabricBounds: getGeometryBoundsMm([overlapPoly]),
     }
   })
 

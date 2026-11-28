@@ -125,7 +125,6 @@ export interface OptimizationView {
     lengthMm?: number
     grainline: number
     boundary: OptimizerPoint[]
-    pictureUrl?: string
     imageWidthMm?: number
     imageHeightMm?: number
   }

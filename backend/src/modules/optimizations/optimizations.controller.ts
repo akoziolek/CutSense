@@ -57,6 +57,7 @@ import {
   BulkDeleteResponseDto,
 } from '../../common/dto/bulk-delete.dto.js';
 import { RenameOptimizationDto } from './dto/rename-optimization.dto.js';
+import { SaveOptimizationGroupDto } from './dto/save-optimization-group.dto.js';
 
 enum PdfFormatParam {
   A4 = 'a4',

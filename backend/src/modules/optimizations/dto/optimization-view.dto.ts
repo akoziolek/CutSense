@@ -29,11 +29,6 @@ export class OptimizationFabricViewDto extends OptimizerFabricInputDto {
   @ApiPropertyOptional({ description: 'Date the library fabric was added.' })
   createdAt?: string;
 
-  @ApiPropertyOptional({
-    description: 'Presigned URL of the library fabric photo.',
-  })
-  pictureUrl?: string;
-
   @ApiPropertyOptional({ description: 'Full photo width in millimeters.' })
   imageWidthMm?: number;
 

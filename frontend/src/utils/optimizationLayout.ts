@@ -3,14 +3,16 @@ import { getGeometryBoundsMm } from '@/utils/geometry'
 
 export function toPreviewLayout(opt: OptimizationView) {
   const boundary = opt.fabric.boundary ?? []
+  const widthMm = Math.max(opt.fabric.widthMm ?? opt.fabric.imageWidthMm ?? 1, 1)
+  const lengthMm = Math.max(opt.fabric.lengthMm ?? opt.fabric.imageHeightMm ?? 1, 1)
   const fabricBoundary: [number, number][] =
     boundary.length >= 3
       ? boundary.map(({ x, y }) => [x, y])
       : [
           [0, 0],
-          [opt.fabric.widthMm, 0],
-          [opt.fabric.widthMm, opt.fabric.lengthMm],
-          [0, opt.fabric.lengthMm],
+          [widthMm, 0],
+          [widthMm, lengthMm],
+          [0, lengthMm],
         ]
 
   const pieceTypeNumberById = new Map<number, number>()
@@ -28,6 +30,7 @@ export function toPreviewLayout(opt: OptimizationView) {
     return [
       {
         id: index + 1,
+        index,
         patternPieceId: placement.patternPieceId,
         pieceNumber: pieceTypeNumberById.get(placement.patternPieceId) ?? index + 1,
         isMirrored: placement.isMirrored,

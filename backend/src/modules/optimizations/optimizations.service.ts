@@ -281,7 +281,6 @@ export class OptimizationsService {
           .select({
             id: optimizationResults.id,
             groupId: optimizationResults.groupId,
-            minLengthMm: optimizationResults.minLengthMm,
             fabricName: fabrics.name,
           })
           .from(optimizationResults)
@@ -306,7 +305,7 @@ export class OptimizationsService {
     return {
       items: rows.map((row) => {
         const list = (row.groupId && membersByGroup.get(row.groupId)) || [
-          { id: row.id, minLengthMm: row.minLengthMm, fabricName: row.fabricName },
+          { id: row.id, fabricName: row.fabricName },
         ];
         const names = list.flatMap((m) => (m.fabricName ? [m.fabricName] : []));
 
@@ -320,7 +319,6 @@ export class OptimizationsService {
           fabricCount: list.length,
           memberIds: list.map((m) => m.id),
           algorithmName: row.algorithmName,
-          minLengthMm: list.reduce((sum, m) => sum + m.minLengthMm, 0),
         };
       }),
       total,
@@ -569,14 +567,17 @@ export class OptimizationsService {
         fabricGrainline: input.fabric.grainline,
         seamAllowance: input.seamAllowanceMm,
         cuttingAllowance: input.cuttingAllowanceMm,
-        minLengthMm: Math.round(result.minLength),
         spentTime: Math.round(result.executionTime),
-        usableScrapsArea: Math.round(stats.usableScrapsArea),
-        usableScrapsPercentage: Math.round(stats.usableScrapsPercentage),
-        wasteScrapsArea: Math.round(stats.wasteArea),
-        wasteScrapsPercentage: Math.round(stats.wastePercentage),
-        remainingFabricArea: Math.round(stats.remainingFabricArea),
-        remainingAreaPercentage: Math.round(stats.remainingFabricPercentage),
+        usableScrapsArea: Math.round(stats?.usableScrapsArea ?? 0),
+        usableScrapsPercentage: Math.round(
+          stats?.usableScrapsPercentage ?? 0,
+        ),
+        wasteScrapsArea: Math.round(stats?.wasteArea ?? 0),
+        wasteScrapsPercentage: Math.round(stats?.wastePercentage ?? 0),
+        remainingFabricArea: Math.round(stats?.remainingFabricArea ?? 0),
+        remainingAreaPercentage: Math.round(
+          stats?.remainingFabricPercentage ?? 0,
+        ),
       })
       .returning({ id: optimizationResults.id });
     if (!created) throw new Error('Optimization insert did not return a row.');

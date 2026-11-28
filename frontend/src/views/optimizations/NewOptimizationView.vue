@@ -83,6 +83,19 @@ const title = computed(
       t('optimizations.strategy'),
     ][step.value - 1],
 )
+
+const description = computed(() => {
+  switch (step.value) {
+    case 1:
+      return t('optimizations.fabricSourceDescription')
+    case 4:
+      return t('optimizations.elementsDescription')
+    case 5:
+      return t('optimizations.strategyDescription')
+    default:
+      return undefined
+  }
+})
 </script>
 
 <template>

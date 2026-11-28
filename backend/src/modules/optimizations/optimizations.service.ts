@@ -357,12 +357,12 @@ export class OptimizationsService {
   }
 
   private inGroupOf(id: number, userId: number): SQL {
-      return and(
-        eq(optimizationResults.userId, userId),
-        sql`(${optimizationResults.id} = ${id} or (${optimizationResults.groupId} is not null
-          and ${optimizationResults.groupId} = (select g.group_id from optimization_results g where g.id = ${id})))`,
-      )!;
-    }
+    return and(
+      eq(optimizationResults.userId, userId),
+      sql`(${optimizationResults.id} = ${id} or (${optimizationResults.groupId} is not null
+        and ${optimizationResults.groupId} = (select g.group_id from optimization_results g where g.id = ${id})))`,
+    )!;
+  }
 
   async delete(id: number, userId: number): Promise<void> {
     const deleted = await this.db
@@ -498,18 +498,18 @@ export class OptimizationsService {
   }
 
   async saveGroup(dto: SaveOptimizationGroupDto, userId: number): Promise<{ id: number; ids: number[] }> {
-      const runs = await Promise.all(dto.runIds.map((runId) => this.findRun(runId, userId)));
-      if (runs.some((r) => r.savedId !== undefined)) {
-        throw new ResourceConflictException('These runs were already saved.');
-      }
-      if (runs.some((r) => !r.result.wasSuccessful)) {
-        throw new RequestValidationException('Only successful optimizations can be saved.');
-      }
-      if (runs.some((r) => r.input.patternId !== runs[0]!.input.patternId)) {
-        throw new RequestValidationException('All runs must use the same pattern.');
-      }
-      const ids = await this.saveRuns(runs, dto.name, userId, runs.length > 1 ? randomUUID() : null);
-      return { id: ids[0]!, ids };
+    const runs = await Promise.all(dto.runIds.map((runId) => this.findRun(runId, userId)));
+    if (runs.some((r) => r.savedId !== undefined)) {
+      throw new ResourceConflictException('These runs were already saved.');
+    }
+    if (runs.some((r) => !r.result.wasSuccessful)) {
+      throw new RequestValidationException('Only successful optimizations can be saved.');
+    }
+    if (runs.some((r) => r.input.patternId !== runs[0]!.input.patternId)) {
+      throw new RequestValidationException('All runs must use the same pattern.');
+    }
+    const ids = await this.saveRuns(runs, dto.name, userId, runs.length > 1 ? randomUUID() : null);
+    return { id: ids[0]!, ids };
   }
 
   // all or nothing: one transaction for every run
@@ -534,7 +534,6 @@ export class OptimizationsService {
   ): Promise<number> {
     const { input, result } = run;
     const { stats } = result;
-    const isLibrary = input.fabric.fabricId !== undefined;
     const { placements } = OptimizationViewMapper.toView(
       OptimizationViewMapper.sourceFromInput(input, result),
       { isSaved: false },
@@ -553,6 +552,25 @@ export class OptimizationsService {
       return locked.savedId;
     }
 
+    let fabricWidth = input.fabric.widthMm;
+    let fabricLength = input.fabric.lengthMm;
+    if (
+      input.fabric.fabricId !== undefined &&
+      (fabricWidth === undefined || fabricLength === undefined)
+    ) {
+      const rawFabric = await this.fabricsService.getOwnedFabricGeometry(
+        input.fabric.fabricId,
+        userId,
+      );
+      const mapped = OptimizationViewMapper.libraryFabric(rawFabric);
+      fabricWidth =
+        mapped.widthMm ??
+        Math.round(Math.max(...rawFabric.boundary.map((p) => p.x)));
+      fabricLength =
+        mapped.lengthMm ??
+        Math.round(Math.max(...rawFabric.boundary.map((p) => p.y)));
+    }
+
     const [created] = await tx
       .insert(optimizationResults)
       .values({
@@ -562,8 +580,8 @@ export class OptimizationsService {
         patternId: input.patternId,
         algorithmId: input.algorithmId,
         customFabricId: input.fabric.fabricId ?? null,
-        fabricWidth: isLibrary ? null : input.fabric.widthMm,
-        fabricLength: isLibrary ? null : input.fabric.lengthMm,
+        fabricWidth: fabricWidth!,
+        fabricLength: fabricLength!,
         fabricGrainline: input.fabric.grainline,
         seamAllowance: input.seamAllowanceMm,
         cuttingAllowance: input.cuttingAllowanceMm,

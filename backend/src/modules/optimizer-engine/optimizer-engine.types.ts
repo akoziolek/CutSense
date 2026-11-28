@@ -13,7 +13,6 @@ export interface EngineConstraint {
 export interface EnginePiece {
   id: number;
   points: EnginePoint[];
-  grainline: number;
   constraints: EngineConstraint[];
   seamAllowance: number;
   cuttingAllowance: number;

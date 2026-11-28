@@ -174,9 +174,10 @@ export class PatternsMapper {
   static mapPiecesForEngine(pieces: CreatePatternDto['pieces']): EnginePiece[] {
     return pieces.flatMap((piece, index) => {
       const constraints: EnginePiece['constraints'] = [];
+      const rotationAngle = ((piece.grainline % 360) + 360) % 360;
       if (piece.normal > 0) {
         constraints.push({
-          rotationAngle: 0,
+          rotationAngle,
           isMirrored: false,
           requiredQuantity: piece.normal,
           twoWay: false,
@@ -184,7 +185,7 @@ export class PatternsMapper {
       }
       if (piece.mirrored > 0) {
         constraints.push({
-          rotationAngle: 0,
+          rotationAngle,
           isMirrored: true,
           requiredQuantity: piece.mirrored,
           twoWay: false,
@@ -197,7 +198,6 @@ export class PatternsMapper {
         {
           id: index + 1,
           points: piece.points,
-          grainline: piece.grainline,
           constraints,
           seamAllowance: 0,
           cuttingAllowance: 0,

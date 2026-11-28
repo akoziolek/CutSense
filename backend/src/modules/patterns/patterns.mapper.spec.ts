@@ -47,16 +47,15 @@ describe('PatternsMapper.mapPiecesForEngine', () => {
           { x: 100, y: 0 },
           { x: 100, y: 50 },
         ],
-        grainline: 90,
         constraints: [
           {
-            rotationAngle: 0,
+            rotationAngle: 90,
             isMirrored: false,
             requiredQuantity: 2,
             twoWay: false,
           },
           {
-            rotationAngle: 0,
+            rotationAngle: 90,
             isMirrored: true,
             requiredQuantity: 1,
             twoWay: false,

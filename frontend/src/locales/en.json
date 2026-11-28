@@ -349,7 +349,7 @@
     "signInToRate": "Sign in to rate",
     "pieceList": {
       "piece": "Piece",
-      "pieceNumbered": "Piece {number}",
+      "pieceNumbered": "Element {number}",
       "grainline": "Grainline",
       "grainlineTitle": "Grainline: {angle}°",
       "normal": "Normal",
@@ -449,7 +449,7 @@
     "optimize": "Optimize",
     "patternLibrary": "Pattern library",
     "patternLoadFailed": "Could not load the pattern. Please try again.",
-    "pieceLabel": "Piece #{number}{copy}",
+    "pieceLabel": "Element #{number}{copy}",
     "pieceNeedsCopy": "Add at least one copy or remove this piece.",
     "placementOfPieces": "Placement of pieces",
     "plural": "optimizations",

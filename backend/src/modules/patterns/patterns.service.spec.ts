@@ -1,6 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('../optimizer-engine/nesting.engine.js', () => ({
+  NestingEngine: class {},
+}));
+
 import { DRIZZLE } from '../../db/drizzle.provider.js';
 import { ResourceNotFoundException } from '../../common/exceptions/resource-not-found.exception.js';
 import { RequestValidationException } from '../../common/exceptions/request-validation.exception.js';
@@ -9,6 +14,9 @@ import { PatternSize, PatternVisibility } from './dto/pattern.enum.js';
 import type { CreatePatternDto } from './dto/create-pattern.dto.js';
 import { ShapesEngineClient } from '../shapes-engine/shapes-engine.client.js';
 import { StorageService } from '../storage/storage.service.js';
+import { NestingEngine } from '../optimizer-engine/nesting.engine.js';
+import { AccessDeniedException } from '../../common/exceptions/access-denied.exception.js';
+import { PatternSortOption } from './dto/list-patterns-query.dto.js';
 
 const patternRow = (overrides: Record<string, unknown> = {}) => ({
   id: 17,
@@ -44,6 +52,9 @@ describe('PatternsService', () => {
   let uploadFile: ReturnType<typeof vi.fn>;
   let deleteFile: ReturnType<typeof vi.fn>;
   let generatePresignedUrls: ReturnType<typeof vi.fn>;
+  let analyzeBoundary: ReturnType<typeof vi.fn>;
+  let calcMinimum: ReturnType<typeof vi.fn>;
+  let dbObj: Record<string, unknown>;
 
   beforeEach(async () => {
     findFirst = vi.fn();
@@ -74,34 +85,41 @@ describe('PatternsService', () => {
     uploadFile = vi.fn().mockResolvedValue('users/3/patterns/image.png');
     deleteFile = vi.fn().mockResolvedValue(undefined);
     generatePresignedUrls = vi.fn().mockResolvedValue(new Map());
+    analyzeBoundary = vi.fn();
+    calcMinimum = vi.fn().mockResolvedValue(1500);
+    dbObj = {
+      query: {
+        patterns: { findFirst },
+        tagsForPatterns: { findMany: findManyTags },
+      },
+      transaction,
+      insert,
+      select: () => ({
+        from: () => ({
+          innerJoin: () => ({ where: joinedSelectWhere }),
+        }),
+      }),
+      delete: deleteFn,
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PatternsService,
         {
           provide: DRIZZLE,
-          useValue: {
-            query: {
-              patterns: { findFirst },
-              tagsForPatterns: { findMany: findManyTags },
-            },
-            transaction,
-            insert,
-            select: () => ({
-              from: () => ({
-                innerJoin: () => ({ where: joinedSelectWhere }),
-              }),
-            }),
-            delete: deleteFn,
-          },
+          useValue: dbObj,
         },
         {
           provide: ShapesEngineClient,
-          useValue: { analyzeBoundary: vi.fn() },
+          useValue: { analyzeBoundary },
         },
         {
           provide: StorageService,
           useValue: { uploadFile, deleteFile, generatePresignedUrls },
+        },
+        {
+          provide: NestingEngine,
+          useValue: { calcMinimum },
         },
       ],
     }).compile();
@@ -226,7 +244,9 @@ describe('PatternsService', () => {
           returning: () => Promise.resolve([{ id: 84, orderIndex }]),
         });
       });
-      txSelectWhere.mockResolvedValue([{ id: 7, name: 'summer' }]);
+      txSelectWhere.mockResolvedValue([
+        { id: 7, name: { pl: 'Lato', en: 'summer' } },
+      ]);
       findFirst.mockResolvedValue(
         patternRow({
           id: 84,
@@ -415,6 +435,274 @@ describe('PatternsService', () => {
       deleteFn.mockReturnValue({ where: () => ({ returning: vi.fn().mockResolvedValue([]) }) });
 
       await expect(service.deletePatterns([9], 3)).resolves.toEqual({ deletedIds: [] });
+    });
+  });
+
+  describe('setRating', () => {
+    const setupRatingTx = (patternRowResult: unknown[], aggregateResult = [{ total: 4, average: '4.25' }]) => {
+      const insertOnConflict = vi.fn().mockResolvedValue(undefined);
+      const updateWhere = vi.fn().mockResolvedValue(undefined);
+      let selectCall = 0;
+
+      transaction.mockImplementation(async (callback: (tx: object) => unknown) =>
+        callback({
+          select: () => ({
+            from: () => ({
+              where: () => {
+                selectCall += 1;
+                if (selectCall === 1) {
+                  return { for: vi.fn().mockResolvedValue(patternRowResult) };
+                }
+                return Promise.resolve(aggregateResult);
+              },
+            }),
+          }),
+          insert: () => ({
+            values: () => ({ onConflictDoUpdate: insertOnConflict }),
+          }),
+          update: () => ({
+            set: () => ({ where: updateWhere }),
+          }),
+        }),
+      );
+
+      return { insertOnConflict, updateWhere };
+    };
+
+    it('rejects missing or PRIVATE patterns with ResourceNotFoundException', async () => {
+      setupRatingTx([]);
+      await expect(service.setRating(17, 5, 9)).rejects.toBeInstanceOf(
+        ResourceNotFoundException,
+      );
+
+      setupRatingTx([{ id: 17, userId: 3, visibility: 'PRIVATE' }]);
+      await expect(service.setRating(17, 5, 9)).rejects.toBeInstanceOf(
+        ResourceNotFoundException,
+      );
+    });
+
+    it('rejects self-rating with AccessDeniedException', async () => {
+      setupRatingTx([{ id: 17, userId: 3, visibility: 'PUBLIC' }]);
+
+      await expect(service.setRating(17, 5, 3)).rejects.toBeInstanceOf(
+        AccessDeniedException,
+      );
+    });
+
+    it('upserts star rating, updates pattern aggregates, and returns PatternRatingDto', async () => {
+      const { insertOnConflict, updateWhere } = setupRatingTx(
+        [{ id: 17, userId: 3, visibility: 'PUBLIC' }],
+        [{ total: 4, average: '4.25' }],
+      );
+
+      const result = await service.setRating(17, 5, 9);
+
+      expect(insertOnConflict).toHaveBeenCalledTimes(1);
+      expect(updateWhere).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({
+        id: 17,
+        userRating: 5,
+        starCount: 4,
+        starAverage: '4.25',
+      });
+    });
+  });
+
+  describe('getPatternCovers', () => {
+    it('returns [] immediately for empty patternIds without querying DB or storage', async () => {
+      const selectSpy = vi.fn();
+      dbObj.select = selectSpy;
+
+      await expect(service.getPatternCovers([], 3)).resolves.toEqual([]);
+      expect(selectSpy).not.toHaveBeenCalled();
+      expect(generatePresignedUrls).not.toHaveBeenCalled();
+    });
+
+    it('maps presigned cover URLs for returned rows', async () => {
+      const firstImageChain = {
+        where: vi.fn().mockReturnThis(),
+        orderBy: vi.fn().mockReturnValue({ as: () => ({ pictureS3Key: 'col' }) }),
+      };
+      dbObj.selectDistinctOn = vi.fn().mockReturnValue({
+        from: () => firstImageChain,
+      });
+      dbObj.select = vi.fn().mockReturnValue({
+        from: () => ({
+          innerJoin: () => ({
+            where: vi
+              .fn()
+              .mockResolvedValue([{ patternId: 17, pictureS3Key: 'k1' }]),
+          }),
+        }),
+      });
+      generatePresignedUrls.mockResolvedValue(
+        new Map([['k1', 'https://signed/k1']]),
+      );
+
+      await expect(service.getPatternCovers([17, 17], 3)).resolves.toEqual([
+        { patternId: 17, imageUrl: 'https://signed/k1' },
+      ]);
+      expect(generatePresignedUrls).toHaveBeenCalledWith(['k1']);
+    });
+  });
+
+  describe('getAccessiblePatternPieces & getPiecesGeometryByIds', () => {
+    const geojson =
+      '{"type":"Polygon","coordinates":[[[0,0],[10,0],[10,10],[0,0]]]}';
+
+    it('enforces visibility in getAccessiblePatternPieces and flattens piece geometries', async () => {
+      findFirst.mockResolvedValueOnce({
+        id: 17,
+        userId: 3,
+        visibility: 'PRIVATE',
+        images: [],
+      });
+      await expect(
+        service.getAccessiblePatternPieces(17, 99),
+      ).rejects.toBeInstanceOf(ResourceNotFoundException);
+
+      findFirst.mockResolvedValueOnce({
+        id: 17,
+        userId: 3,
+        visibility: 'PRIVATE',
+        images: [{ pieces: [{ id: 5, grainline: 90, geojson }] }],
+      });
+      await expect(
+        service.getAccessiblePatternPieces(17, 3),
+      ).resolves.toEqual([
+        {
+          id: 5,
+          grainline: 90,
+          boundary: [
+            { x: 0, y: 0 },
+            { x: 10, y: 0 },
+            { x: 10, y: 10 },
+          ],
+        },
+      ]);
+    });
+
+    it('short-circuits getPiecesGeometryByIds on [] and maps GeoJSON rows', async () => {
+      const selectSpy = vi.fn();
+      dbObj.select = selectSpy;
+      await expect(service.getPiecesGeometryByIds([])).resolves.toEqual([]);
+      expect(selectSpy).not.toHaveBeenCalled();
+
+      dbObj.select = vi.fn().mockReturnValue({
+        from: () => ({
+          where: vi.fn().mockResolvedValue([{ id: 5, grainline: 0, geojson }]),
+        }),
+      });
+      await expect(service.getPiecesGeometryByIds([5, 5])).resolves.toEqual([
+        {
+          id: 5,
+          grainline: 0,
+          boundary: [
+            { x: 0, y: 0 },
+            { x: 10, y: 0 },
+            { x: 10, y: 10 },
+          ],
+        },
+      ]);
+    });
+  });
+
+  describe('getPatterns', () => {
+    it('rejects inverted date range (createdFrom > createdTo)', async () => {
+      await expect(
+        service.getPatterns({
+          page: 1,
+          limit: 10,
+          sort: PatternSortOption.DATE_DESC,
+          createdFrom: '2026-05-10T00:00:00.000Z',
+          createdTo: '2026-05-01T00:00:00.000Z',
+        }),
+      ).rejects.toBeInstanceOf(RequestValidationException);
+    });
+
+    it('computes totalPages, offset, and maps presigned cover URLs', async () => {
+      dbObj.selectDistinctOn = vi.fn().mockReturnValue({
+        from: () => ({
+          orderBy: () => ({ as: () => ({ pictureS3Key: 'col' }) }),
+        }),
+      });
+      const offsetSpy = vi.fn().mockResolvedValue([
+        {
+          id: 1,
+          name: 'Shirt',
+          size: 'M',
+          createdAt: new Date('2026-01-01T00:00:00.000Z'),
+          isFavourite: false,
+          userId: 3,
+          pictureS3Key: 'k1',
+        },
+      ]);
+      let selectCall = 0;
+      dbObj.select = vi.fn().mockImplementation(() => {
+        selectCall += 1;
+        if (selectCall === 1) {
+          return {
+            from: () => ({
+              leftJoin: () => ({
+                leftJoin: () => ({
+                  where: () => ({
+                    orderBy: () => ({
+                      limit: () => ({ offset: offsetSpy }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        return {
+          from: () => ({
+            where: vi.fn().mockResolvedValue([{ total: 21 }]),
+          }),
+        };
+      });
+      generatePresignedUrls.mockResolvedValue(
+        new Map([['k1', 'https://signed/k1']]),
+      );
+
+      const res = await service.getPatterns(
+        { page: 2, limit: 10, sort: PatternSortOption.NAME_ASC },
+        3,
+      );
+
+      expect(offsetSpy).toHaveBeenCalledWith(10);
+      expect(res.total).toBe(21);
+      expect(res.totalPages).toBe(3);
+      expect(res.items[0]).toMatchObject({
+        id: 1,
+        isOwner: true,
+        imageUrl: 'https://signed/k1',
+      });
+    });
+  });
+
+  describe('analyzePatternBoundary', () => {
+    it('delegates to ShapesEngineClient and maps response via ShapeEngineMapper', async () => {
+      const pic = {
+        originalname: 'p.png',
+        mimetype: 'image/png',
+        buffer: Buffer.from('x'),
+      } as Express.Multer.File;
+      const engineRes = {
+        shapes: [[{ pctX: 10, pctY: 20 }]],
+        imageWidth: 800,
+        imageHeight: 600,
+      };
+      analyzeBoundary.mockResolvedValue(engineRes);
+
+      const result = await service.analyzePatternBoundary(pic);
+
+      expect(analyzeBoundary).toHaveBeenCalledWith(
+        'analyze-pattern-boundary',
+        pic,
+        expect.any(Function),
+      );
+      expect(result).toEqual(engineRes);
     });
   });
 });

@@ -1,11 +1,11 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { BulkDeleteFabricsDto } from './bulk-delete-fabrics.dto.js';
+import { BulkDeleteDto } from './bulk-delete.dto.js';
 
-const errorsFor = (body: unknown) => validate(plainToInstance(BulkDeleteFabricsDto, body));
+const errorsFor = (body: unknown) => validate(plainToInstance(BulkDeleteDto, body));
 
-describe('BulkDeleteFabricsDto', () => {
+describe('BulkDeleteDto', () => {
   it('accepts a list of ids', async () => {
     expect(await errorsFor({ ids: [1, 2, 3] })).toHaveLength(0);
   });

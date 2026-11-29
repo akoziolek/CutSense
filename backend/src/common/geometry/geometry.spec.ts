@@ -1,5 +1,13 @@
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { placePiece } from './shapes-geometry.js';
+import { PointDto } from './point.dto.js';
+import {
+  placePiece,
+  pointsToWktPolygon,
+  resolveRequiredFabricWidthMm,
+  rotateAndAnchor,
+  withoutClosingPoint,
+} from './shapes-geometry.js';
 
 const rect = [
   { x: 0, y: 0 },
@@ -106,5 +114,125 @@ describe('placePiece', () => {
       { x: 15, y: 10 },
       { x: 15, y: 20 },
     ]);
+  });
+});
+
+describe('withoutClosingPoint & pointsToWktPolygon', () => {
+  it('strips closing point only when >= 2 points and endpoints match', () => {
+    const eq = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+      a.x === b.x && a.y === b.y;
+    expect(withoutClosingPoint([{ x: 0, y: 0 }], eq)).toEqual([{ x: 0, y: 0 }]);
+    expect(withoutClosingPoint(rect, eq)).toEqual(rect);
+    expect(withoutClosingPoint([...rect, { x: 0, y: 0 }], eq)).toEqual(rect);
+  });
+
+  it('formats WKT polygon with 3-decimal rounding, -0 normalization, and single closing point', () => {
+    expect(pointsToWktPolygon([])).toBe('POLYGON(())');
+    expect(
+      pointsToWktPolygon([
+        { x: -0.0001, y: 0 },
+        { x: 10.1236, y: 0 },
+        { x: 10.1236, y: 5.5 },
+        { x: -0.0001, y: 0 },
+      ]),
+    ).toBe('POLYGON((0 0, 10.124 0, 10.124 5.5, 0 0))');
+  });
+});
+
+describe('rotateAndAnchor', () => {
+  it('rotates clockwise by 90 degrees and anchors bounding box at (0, 0)', () => {
+    expect(rotateAndAnchor(rect, 90)).toEqual([
+      { x: 0, y: 10 },
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
+      { x: 5, y: 10 },
+    ]);
+  });
+});
+
+describe('resolveRequiredFabricWidthMm', () => {
+  it('keeps defaultWidthMm for empty/0-copy pieces or pieces that already fit', () => {
+    expect(
+      resolveRequiredFabricWidthMm(
+        [
+          {
+            points: [],
+            constraints: [{ rotationAngle: 0, isMirrored: false, requiredQuantity: 1 }],
+            seamAllowance: 0,
+            cuttingAllowance: 0,
+          },
+          {
+            points: rect,
+            constraints: [{ rotationAngle: 0, isMirrored: false, requiredQuantity: 0 }],
+            seamAllowance: 50,
+            cuttingAllowance: 50,
+          },
+        ],
+        1400,
+      ),
+    ).toBe(1400);
+  });
+
+  it('expands width using allowance*2 + safetyMargin (10 with allowance, 1 without)', () => {
+    const wide = [
+      { x: 0, y: 0 },
+      { x: 200, y: 0 },
+      { x: 200, y: 50 },
+      { x: 0, y: 50 },
+    ];
+    // spanX = 200, allowance = 0 -> safetyMargin = 1 -> 201
+    expect(
+      resolveRequiredFabricWidthMm(
+        [
+          {
+            points: wide,
+            constraints: [{ rotationAngle: 0, isMirrored: false, requiredQuantity: 1 }],
+            seamAllowance: 0,
+            cuttingAllowance: 0,
+          },
+        ],
+        100,
+      ),
+    ).toBe(201);
+
+    // spanX = 200, allowance = 5+10=15 -> 200 + 30 + 10 = 240
+    expect(
+      resolveRequiredFabricWidthMm(
+        [
+          {
+            points: wide,
+            constraints: [{ rotationAngle: 0, isMirrored: false, requiredQuantity: 1 }],
+            seamAllowance: 5,
+            cuttingAllowance: 10,
+          },
+        ],
+        100,
+      ),
+    ).toBe(240);
+  });
+});
+
+describe('PointDto (ValidationPipe)', () => {
+  const pipe = new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  });
+  const validate = (payload: unknown) =>
+    pipe.transform(payload, { type: 'body', metatype: PointDto });
+
+  it('accepts boundary coordinates [-10_000_000, 10_000_000]', async () => {
+    await expect(
+      validate({ x: -10_000_000, y: 10_000_000 }),
+    ).resolves.toMatchObject({ x: -10_000_000, y: 10_000_000 });
+  });
+
+  it.each([
+    { x: Number.NaN, y: 0 },
+    { x: 0, y: Number.POSITIVE_INFINITY },
+    { x: 10_000_001, y: 0 },
+    { x: 0, y: -10_000_001 },
+  ])('rejects invalid coordinate %j', async (pt) => {
+    await expect(validate(pt)).rejects.toBeInstanceOf(BadRequestException);
   });
 });

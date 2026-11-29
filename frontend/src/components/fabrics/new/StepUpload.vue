@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useFabricAddingStore } from '@/stores/addingFabricStore'
 import UploadFileCard from '@/components/forms/UploadFileCard.vue'
 import FormFloatingActions from '@/components/forms/FormFloatingActions.vue'
+import ArucoCalibrationGuide from '@/components/spatial/ArucoCalibrationGuide.vue'
 
 const emit = defineEmits<{
   (e: 'next'): void
@@ -34,8 +35,10 @@ const handleSubmit = () => {
       {{ $t('fabrics.uploadDescription') }}
     </p>
 
-    <main class="flex flex-col items-center px-3 pb-14">
+    <main class="flex flex-col items-center gap-3 px-3 pb-14">
       <UploadFileCard v-model="selectedFile" />
+
+      <ArucoCalibrationGuide />
 
       <FormFloatingActions
         :cancel-label="$t('common.actions.cancel')"

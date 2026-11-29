@@ -1,6 +1,7 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import type { ExecutionContext } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { JwtModule, JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
@@ -15,6 +16,7 @@ import {
   vi,
 } from 'vitest';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter.js';
+import { UsersController } from '../src/modules/users/users.controller.js';
 import { UsersService } from '../src/modules/users/users.service.js';
 import { AuthController } from '../src/modules/auth/auth.controller.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';
@@ -34,6 +36,7 @@ const profile = {
 const users = {
   findByGoogleId: vi.fn(),
   findById: vi.fn(),
+  getProfileById: vi.fn(),
   nicknameExists: vi.fn(),
   create: vi.fn(),
 };
@@ -78,10 +81,10 @@ describe('Auth module guards (HTTP)', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [JwtModule.register({ secret: SECRET })],
-      controllers: [AuthController],
+      controllers: [AuthController, UsersController],
       providers: [
         AuthService,
-        SessionGuard,
+        { provide: APP_GUARD, useClass: SessionGuard },
         { provide: UsersService, useValue: users },
         { provide: ConfigService, useValue: { getOrThrow: () => FRONT } },
       ],
@@ -115,19 +118,19 @@ describe('Auth module guards (HTTP)', () => {
   });
 
   // =====================================================
-  describe('GET /v1/auth/me: ochrona sesji', () => {
+  describe('GET /v1/users/me: ochrona sesji', () => {
     const unauthorized = (res: request.Response) => {
       expect(res.body.errorCode).toBe('UNAUTHORIZED');
-      expect(users.findById).not.toHaveBeenCalled();
+      expect(users.getProfileById).not.toHaveBeenCalled();
     };
 
     it('401 without cookies', async () => {
-      unauthorized(await http().get('/v1/auth/me').expect(401));
+      unauthorized(await http().get('/v1/users/me').expect(401));
     });
 
     it('401 for expired session', async () => {
       const res = await http()
-        .get('/v1/auth/me')
+        .get('/v1/users/me')
         .set('Cookie', `session=${sessionToken('5', -1)}`)
         .expect(401);
       unauthorized(res);
@@ -140,29 +143,23 @@ describe('Auth module guards (HTTP)', () => {
       });
       unauthorized(
         await http()
-          .get('/v1/auth/me')
+          .get('/v1/users/me')
           .set('Cookie', `session=${forged}`)
           .expect(401),
       );
     });
 
     it('200 for valid session with only public fields', async () => {
-      users.findById.mockResolvedValue({
+      users.getProfileById.mockResolvedValue({
         id: 5,
         nickname: 'ala',
         email: 'a@b.pl',
-        pictureUrl: 'http://x/y.png',
-        name: 'ala',
-        surname: 'K',
-        createdAt: new Date(),
-        updatedAt: new Date(),
       });
       const res = await http()
-        .get('/v1/auth/me')
+        .get('/v1/users/me')
         .set('Cookie', `session=${sessionToken('5')}`)
         .expect(200);
       expect(Object.keys(res.body).sort()).toEqual([
-        'avatar',
         'email',
         'id',
         'nickname',

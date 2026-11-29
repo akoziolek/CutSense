@@ -104,9 +104,6 @@ describe('AuthService', () => {
       expect(users.create).toHaveBeenCalledWith({
         googleId: 'g1',
         email: 'a@b.pl',
-        name: 'Ala',
-        surname: 'K',
-        pictureUrl: 'http://x/y.png',
         nickname: 'Ala_Test',
       });
       expect(result.sessionToken).toBeTruthy();
@@ -141,30 +138,13 @@ describe('AuthService', () => {
     });
   });
 
-  describe('getCurrentUser', () => {
-    it('returns the public user data', async () => {
-      users.findById.mockResolvedValue({
-        id: 3,
-        nickname: 'Ala',
-        email: 'a@b.pl',
-        pictureUrl: 'http://x/y.png',
-        name: 'Ala',
-      });
+  describe('signSession', () => {
+    it('signs a session token with stringified sub and purpose="session"', () => {
+      const token = service.signSession(42);
+      const payload = jwt.verify<{ sub: string; purpose: string }>(token);
 
-      await expect(service.getCurrentUser(3)).resolves.toEqual({
-        id: 3,
-        nickname: 'Ala',
-        email: 'a@b.pl',
-        avatar: 'http://x/y.png',
-      });
-    });
-
-    it('rejects when the user no longer exists', async () => {
-      users.findById.mockResolvedValue(null);
-
-      await expect(service.getCurrentUser(3)).rejects.toBeInstanceOf(
-        AuthenticationRequiredException,
-      );
+      expect(payload.sub).toBe('42');
+      expect(payload.purpose).toBe('session');
     });
   });
 });

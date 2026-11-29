@@ -12,7 +12,7 @@ import { ShapesEngineClient } from '../shapes-engine/shapes-engine.client.js';
 
 describe('FabricService', () => {
   let service: FabricService;
-  let fetchMock: ReturnType<typeof vi.fn>;
+  let analyzeBoundary: ReturnType<typeof vi.fn>;
   let findFirst: ReturnType<typeof vi.fn>;
   let findManyTags: ReturnType<typeof vi.fn>;
   let generatePresignedUrl: ReturnType<typeof vi.fn>;
@@ -30,15 +30,12 @@ describe('FabricService', () => {
   let select: ReturnType<typeof vi.fn>;
   let selectFrom: ReturnType<typeof vi.fn>;
   let selectWhere: ReturnType<typeof vi.fn>;
+  let txSelectWhere: ReturnType<typeof vi.fn>;
   let findManyFabrics: ReturnType<typeof vi.fn>;
   let deleteReturning: ReturnType<typeof vi.fn>;
 
-// in useValue:
-
-
   beforeEach(async () => {
-    fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
+    analyzeBoundary = vi.fn();
     findFirst = vi.fn();
     findManyTags = vi.fn();
     insertReturning = vi.fn();
@@ -50,8 +47,9 @@ describe('FabricService', () => {
     update = vi.fn(() => ({ set: updateSet }));
     deleteWhere = vi.fn().mockResolvedValue(undefined);
     deleteQuery = vi.fn(() => ({ where: deleteWhere }));
-    selectWhere = vi.fn().mockResolvedValue([{ id: 17 }]);
-    selectFrom = vi.fn(() => ({ where: selectWhere }));
+    txSelectWhere = vi.fn().mockResolvedValue([{ id: 17 }]);
+    selectWhere = vi.fn();
+    selectFrom = vi.fn(() => ({ where: txSelectWhere }));
     select = vi.fn(() => ({ from: selectFrom }));
     generatePresignedUrl = vi
       .fn()
@@ -59,9 +57,6 @@ describe('FabricService', () => {
     uploadFile = vi.fn().mockResolvedValue('users/3/fabrics/uploaded.jpg');
     deleteFile = vi.fn();
     findManyFabrics = vi.fn();
-    selectWhere = vi.fn();
-    updateReturning = vi.fn();
-    updateSet = vi.fn(() => ({ where: () => ({ returning: updateReturning }) }));
     deleteReturning = vi.fn();
 
     const module: TestingModule = await Test.createTestingModule({
@@ -100,16 +95,12 @@ describe('FabricService', () => {
         },
         {
           provide: ShapesEngineClient,
-          useValue: { analyzeBoundary: vi.fn() },
+          useValue: { analyzeBoundary },
         },
       ],
     }).compile();
 
     service = module.get(FabricService);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
   });
 
   it('forwards image bytes and returns the fabric boundary as one shape', async () => {
@@ -124,43 +115,29 @@ describe('FabricService', () => {
       imageWidth: 800,
       imageHeight: 600,
     };
-    fetchMock.mockResolvedValue(Response.json(result));
+    analyzeBoundary.mockResolvedValue(result);
 
-    await expect(
-      service.analyzeFabricBoundary({
-        buffer: Buffer.from('image-data'),
-        mimetype: 'image/png',
-      } as Express.Multer.File),
-    ).resolves.toEqual({
+    const pic = {
+      buffer: Buffer.from('image-data'),
+      mimetype: 'image/png',
+    } as Express.Multer.File;
+
+    await expect(service.analyzeFabricBoundary(pic)).resolves.toEqual({
       shapes: result.shapes,
       imageWidth: result.imageWidth,
       imageHeight: result.imageHeight,
     });
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:8000/analyze-fabric-boundary',
-      expect.objectContaining({
-        method: 'POST',
-        headers: { 'Content-Type': 'image/png' },
-        signal: expect.any(AbortSignal),
-        body: expect.any(Blob),
-      }),
+    expect(analyzeBoundary).toHaveBeenCalledWith(
+      'analyze-fabric-boundary',
+      pic,
+      expect.any(Function),
     );
   });
 
-  it('rejects an invalid boundary returned by the shape engine', async () => {
-    fetchMock.mockResolvedValue(
-      Response.json({
-        shapes: [
-          [
-            { pctX: 20, pctY: 20 },
-            { pctX: 120, pctY: 20 },
-            { pctX: 80, pctY: 80 },
-          ],
-        ],
-        imageWidth: 800,
-        imageHeight: 600,
-      }),
+  it('propagates ExternalServiceException for an invalid boundary from the shape engine', async () => {
+    analyzeBoundary.mockRejectedValue(
+      new ExternalServiceException('Shape analysis returned an invalid boundary.'),
     );
 
     await expect(
@@ -171,13 +148,9 @@ describe('FabricService', () => {
     ).rejects.toBeInstanceOf(ExternalServiceException);
   });
 
-  it('rejects detected shapes with fewer than three points', async () => {
-    fetchMock.mockResolvedValue(
-      Response.json({
-        shapes: [[{ pctX: 20, pctY: 20 }, { pctX: 80, pctY: 20 }]],
-        imageWidth: 800,
-        imageHeight: 600,
-      }),
+  it('propagates ExternalServiceException when shape engine rejects fewer than three points', async () => {
+    analyzeBoundary.mockRejectedValue(
+      new ExternalServiceException('Shape analysis returned an invalid boundary.'),
     );
 
     await expect(
@@ -194,13 +167,11 @@ describe('FabricService', () => {
       { pctX: 80, pctY: 20 },
       { pctX: 80, pctY: 80 },
     ];
-    fetchMock.mockResolvedValue(
-      Response.json({
-        shapes: [shape, shape],
-        imageWidth: 800,
-        imageHeight: 600,
-      }),
-    );
+    analyzeBoundary.mockResolvedValue({
+      shapes: [shape, shape],
+      imageWidth: 800,
+      imageHeight: 600,
+    });
 
     await expect(
       service.analyzeFabricBoundary({
@@ -211,8 +182,8 @@ describe('FabricService', () => {
   });
 
   it('maps a shape-engine request rejection to a validation exception', async () => {
-    fetchMock.mockResolvedValue(
-      Response.json({ detail: 'Unsupported image format.' }, { status: 400 }),
+    analyzeBoundary.mockRejectedValue(
+      new RequestValidationException('Unsupported image format.'),
     );
 
     await expect(
@@ -255,6 +226,22 @@ describe('FabricService', () => {
         createdAt: new Date('2025-01-15T10:30:00.000Z'),
       },
     ]);
+    findFirst.mockResolvedValue({
+      id: 19,
+      name: 'Cotton canvas',
+      description: null,
+      pictureS3Key: 'users/3/fabrics/uploaded.jpg',
+      isFavourite: false,
+      areaMm2: 125_000,
+      imageWidthMm: 500,
+      imageHeightMm: 250,
+      grainline: 45,
+      userId: 3,
+      createdAt: new Date('2025-01-15T10:30:00.000Z'),
+      boundaryGeoJson:
+        '{"type":"Polygon","coordinates":[[[-250,-125],[250,-125],[250,125],[-250,125],[-250,-125]]]}',
+      tags: [],
+    });
 
     await expect(
       service.createFabric(
@@ -280,7 +267,7 @@ describe('FabricService', () => {
           destination: '',
           filename: 'fabric.jpg',
           path: '',
-//          stream: undefined as never,
+          stream: undefined as never,
         },
         3,
       ),
@@ -288,7 +275,6 @@ describe('FabricService', () => {
       id: 19,
       name: 'Cotton canvas',
       description: undefined,
-      pictureS3Key: 'users/3/fabrics/uploaded.jpg',
       pictureUrl: 'https://example.com/signed.jpg',
       isFavourite: false,
       areaMm2: 125_000,
@@ -357,7 +343,7 @@ describe('FabricService', () => {
           destination: '',
           filename: 'fabric.jpg',
           path: '',
- //         stream: undefined as never,
+          stream: undefined as never,
         },
         3,
       ),
@@ -391,7 +377,6 @@ describe('FabricService', () => {
       id: 17,
       name: 'Cotton canvas',
       description: 'Medium-weight cotton',
-      pictureS3Key: 'users/3/fabrics/fabric.jpg',
       pictureUrl: 'https://example.com/signed.jpg',
       isFavourite: true,
       areaMm2: 4_320_000,
@@ -445,7 +430,7 @@ describe('FabricService', () => {
 
     await expect(service.getFabricById(18, 3)).resolves.toMatchObject({
       description: undefined,
-      pictureS3Key: undefined,
+      pictureUrl: undefined,
       tags: [],
     });
   });
@@ -497,6 +482,22 @@ describe('FabricService', () => {
         createdAt: new Date('2025-01-15T10:30:00.000Z'),
       },
     ]);
+    findFirst.mockResolvedValue({
+      id: 19,
+      name: 'Cotton canvas',
+      description: null,
+      pictureS3Key: 'users/3/fabrics/uploaded.jpg',
+      isFavourite: false,
+      areaMm2: 125_000,
+      imageWidthMm: 500,
+      imageHeightMm: 250,
+      grainline: 45,
+      userId: 3,
+      createdAt: new Date('2025-01-15T10:30:00.000Z'),
+      boundaryGeoJson:
+        '{"type":"Polygon","coordinates":[[[-250,-125],[250,-125],[250,125],[-250,125],[-250,-125]]]}',
+      tags: [],
+    });
     findManyTags.mockResolvedValue([{ id: 2 }, { id: 5 }]);
     findFirst.mockResolvedValue({
       id: 17,
@@ -558,6 +559,22 @@ describe('FabricService', () => {
       },
     ]);
     findFirst.mockResolvedValue({
+      id: 19,
+      name: 'Cotton canvas',
+      description: null,
+      pictureS3Key: 'users/3/fabrics/uploaded.jpg',
+      isFavourite: false,
+      areaMm2: 125_000,
+      imageWidthMm: 500,
+      imageHeightMm: 250,
+      grainline: 45,
+      userId: 3,
+      createdAt: new Date('2025-01-15T10:30:00.000Z'),
+      boundaryGeoJson:
+        '{"type":"Polygon","coordinates":[[[-250,-125],[250,-125],[250,125],[-250,125],[-250,-125]]]}',
+      tags: [],
+    });
+    findFirst.mockResolvedValue({
       id: 17,
       name: 'New name',
       pictureS3Key: null,
@@ -590,6 +607,22 @@ describe('FabricService', () => {
         createdAt: new Date('2025-01-15T10:30:00.000Z'),
       },
     ]);
+    findFirst.mockResolvedValue({
+      id: 19,
+      name: 'Cotton canvas',
+      description: null,
+      pictureS3Key: 'users/3/fabrics/uploaded.jpg',
+      isFavourite: false,
+      areaMm2: 125_000,
+      imageWidthMm: 500,
+      imageHeightMm: 250,
+      grainline: 45,
+      userId: 3,
+      createdAt: new Date('2025-01-15T10:30:00.000Z'),
+      boundaryGeoJson:
+        '{"type":"Polygon","coordinates":[[[-250,-125],[250,-125],[250,125],[-250,125],[-250,-125]]]}',
+      tags: [],
+    });
     findFirst.mockResolvedValue({
       id: 17,
       name: 'Cotton',
@@ -739,18 +772,19 @@ describe('FabricService', () => {
       await service.getFabrics({ ...base, areaMin: 0.5, areaMax: 3 }, 3);
 
       const { sql, params } = whereSql();
-      expect(sql).toContain('"area"');
+      expect(sql).toContain('"area_mm2"');
       expect(params).toEqual(expect.arrayContaining([0.5, 3]));
     });
 
     it('matches fabrics that have at least one of the selected tags', async () => {
     await service.getFabrics({ ...base, tagIds: [1, 2] }, 3);
 
-    const { sql, params } = whereSql();
-    expect(sql).toContain('fabric_tags');
+    const { sql } = whereSql();
+    expect(sql).toContain('"fabrics"."id" in');
     expect(sql).not.toContain('having');
     expect(sql).not.toContain('group by');
-    expect(params).toEqual(expect.arrayContaining([1, 2]));
+    const tagSubqueryWhere = selectWhere.mock.calls[0][0];
+    expect(new PgDialect().sqlToQuery(tagSubqueryWhere).params).toEqual([1, 2]);
     });
 
     it('uses the same filter for the page and for the total', async () => {
@@ -811,6 +845,63 @@ describe('FabricService', () => {
       await service.deleteFabric(5, 3);
 
       expect(deleteFile).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getOwnedFabricGeometry & getOwnedFabricSummary', () => {
+    it('throws ResourceNotFoundException when fabric is missing or not owned', async () => {
+      findFirst.mockResolvedValue(undefined);
+
+      await expect(service.getOwnedFabricGeometry(9, 3)).rejects.toBeInstanceOf(
+        ResourceNotFoundException,
+      );
+      await expect(service.getOwnedFabricSummary(9, 3)).rejects.toBeInstanceOf(
+        ResourceNotFoundException,
+      );
+    });
+
+    it('returns mapped FabricGeometryDto and FabricSummaryDto with presigned URL', async () => {
+      const createdAt = new Date('2026-01-01T00:00:00.000Z');
+      findFirst.mockResolvedValueOnce({
+        id: 9,
+        name: 'Silk',
+        createdAt,
+        pictureS3Key: 'users/3/fabrics/silk.png',
+        imageWidthMm: 500,
+        imageHeightMm: 400,
+        grainline: 90,
+        boundaryGeoJson:
+          '{"type":"Polygon","coordinates":[[[0,0],[10,0],[10,10],[0,0]]]}',
+      });
+
+      await expect(service.getOwnedFabricGeometry(9, 3)).resolves.toEqual({
+        id: 9,
+        name: 'Silk',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        pictureUrl: 'https://example.com/signed.jpg',
+        imageWidthMm: 500,
+        imageHeightMm: 400,
+        grainline: 90,
+        boundary: [
+          { x: 0, y: 0 },
+          { x: 10, y: 0 },
+          { x: 10, y: 10 },
+        ],
+      });
+
+      findFirst.mockResolvedValueOnce({
+        name: 'Silk',
+        createdAt,
+        pictureS3Key: null,
+        imageWidthMm: null,
+        imageHeightMm: 400,
+      });
+
+      await expect(service.getOwnedFabricSummary(9, 3)).resolves.toEqual({
+        name: 'Silk',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        imageHeightMm: 400,
+      });
     });
   });
 });

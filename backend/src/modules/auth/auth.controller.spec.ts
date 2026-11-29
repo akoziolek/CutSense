@@ -11,12 +11,17 @@ describe('AuthController', () => {
   let auth: {
     handleGoogleCallback: ReturnType<typeof vi.fn>;
     register: ReturnType<typeof vi.fn>;
+    readRegistrationToken: ReturnType<typeof vi.fn>;
   };
   let controller: AuthController;
   let res: { redirect: ReturnType<typeof vi.fn>; cookie: ReturnType<typeof vi.fn>; clearCookie: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    auth = { handleGoogleCallback: vi.fn(), register: vi.fn() };
+    auth = {
+      handleGoogleCallback: vi.fn(),
+      register: vi.fn(),
+      readRegistrationToken: vi.fn(),
+    } as unknown as typeof auth;
     const config = { getOrThrow: () => FRONT } as unknown as ConfigService;
     controller = new AuthController(auth as unknown as AuthService, config);
     res = { redirect: vi.fn(), cookie: vi.fn(), clearCookie: vi.fn() };
@@ -100,5 +105,26 @@ describe('AuthController', () => {
       'registration_token',
       expect.objectContaining({ httpOnly: true }),
     );
+  });
+
+  it('registrationSession: returns only public registration preview fields from cookie', () => {
+    (auth.readRegistrationToken as ReturnType<typeof vi.fn>).mockReturnValue({
+      googleId: 'g1',
+      email: 'a@b.pl',
+      name: 'Ala',
+      surname: 'Kowalska',
+      avatar: 'https://img/a.png',
+    });
+
+    const result = controller.registrationSession({
+      cookies: { registration_token: 'R' },
+    } as unknown as Request);
+
+    expect(auth.readRegistrationToken).toHaveBeenCalledWith('R');
+    expect(result).toEqual({
+      email: 'a@b.pl',
+      avatar: 'https://img/a.png',
+      name: 'Ala',
+    });
   });
 });

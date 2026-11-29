@@ -185,7 +185,7 @@ watch(
   <GridLayout>
     <div
       ref="contentRef"
-      class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-10"
+      class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-6"
     >
       <PageHeader>
         <span>{{ t('common.navigation.patterns') }}</span>

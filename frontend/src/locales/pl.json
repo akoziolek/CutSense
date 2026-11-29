@@ -468,6 +468,9 @@
     "pieceLabel": "Element #{number}{copy}",
     "pieceNeedsCopy": "Dodaj co najmniej jedną kopię lub usuń ten element.",
     "placementOfPieces": "Rozmieszczenie elementów",
+    "placementInfoLabel": "Informacje o podglądzie rozmieszczenia",
+    "placementInfoEditable": "Przeciągaj elementy wykroju, aby poprawić ułożenie, przybliżaj kółkiem myszy i przełączaj naddatki, współrzędne oraz zdjęcie na pasku narzędzi.",
+    "placementInfoSaved": "Przybliżaj kółkiem myszy, przesuwaj płótno i przełączaj naddatki, współrzędne oraz podgląd zdjęcia na pasku narzędzi.",
     "plural": "optymalizacji",
     "prepareConfiguration": "Przygotuj konfigurację",
     "prepareFailed": "Nie udało się przygotować konfiguracji optymalizacji. Spróbuj ponownie.",
@@ -605,7 +608,19 @@
     "lineLengthPlaceholder": "np. 8,5",
     "threadDirection": "Kierunek nitki",
     "threadDirectionDescription": "Określa główny kierunek nitki (kąt osnowy) używany przy układaniu wykrojów.",
-    "workspaceCanvas": "Obszar roboczy"
+    "workspaceCanvas": "Obszar roboczy",
+    "arucoTitle": "Automatyczna skala i perspektywa (arkusz A4)",
+    "arucoDescription": "Opcjonalnie - połóż wydrukowany arkusz A4 obok materiału, aby pominąć ręczne mierzenie.",
+    "arucoHowItWorks": "Jak to działa",
+    "arucoDownloadPdf": "Pobierz arkusz PDF kalibracji",
+    "arucoDownloadError": "Nie udało się pobrać arkusza kalibracyjnego PDF. Spróbuj ponownie.",
+    "arucoStep1Title": "Wydrukuj A4 w skali 100%",
+    "arucoStep1Desc": "Wyłącz dopasowanie do strony i sprawdź pasek 10 cm linijką.",
+    "arucoStep2Title": "Połóż obok materiału",
+    "arucoStep2Desc": "Na tym samym stole, tak aby wszystkie 4 kody w rogach były widoczne.",
+    "arucoStep3Title": "Wgraj zdjęcie",
+    "arucoStep3Desc": "Aplikacja sama wyprostuje kąt i wyliczy rzeczywiste wymiary.",
+    "arucoStepFallback": "Bez arkusza A4 nadal możesz ustawić skalę ręcznie w kolejnym kroku."
   },
   "comingSoon": "Wkrótce"
 }

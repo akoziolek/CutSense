@@ -11,6 +11,7 @@ import { StorageModule } from './modules/storage/storage.module.js';
 import { PatternsModule } from './modules/patterns/pattern.module.js';
 import { OptimizationsModule } from './modules/optimizations/optimizations.module.js';
 import { StatisticsModule } from './modules/statistics/statistics.module.js';
+import { CalibrationModule } from './modules/calibration/calibration.module.js';
 import { SessionGuard } from './modules/auth/guards/session.guard.js';
 
 @Module({
@@ -24,6 +25,7 @@ import { SessionGuard } from './modules/auth/guards/session.guard.js';
     StorageModule,
     OptimizationsModule,
     StatisticsModule,
+    CalibrationModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: SessionGuard }],

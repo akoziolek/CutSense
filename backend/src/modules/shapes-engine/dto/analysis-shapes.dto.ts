@@ -1,5 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ArrayMinSize, IsArray, IsInt, IsPositive } from 'class-validator';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsNumber,
+  IsPositive,
+  IsString,
+  ValidateIf,
+} from 'class-validator';
 import { AnalysisPointDto } from './analysis-point.dto.js';
 
 export class AnalysisShapesDto {
@@ -31,4 +40,19 @@ export class AnalysisShapesDto {
   @IsInt()
   @IsPositive()
   imageHeight!: number;
+
+  @ApiProperty({ example: 4.5, nullable: true, type: Number })
+  @ValidateIf((_, value) => value !== null)
+  @IsNumber()
+  @IsPositive()
+  pxPerMm!: number | null;
+
+  @ApiProperty({ example: true })
+  @IsBoolean()
+  arucoDetected!: boolean;
+
+  @ApiProperty({ nullable: true, type: String })
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  rectifiedImageBase64!: string | null;
 }

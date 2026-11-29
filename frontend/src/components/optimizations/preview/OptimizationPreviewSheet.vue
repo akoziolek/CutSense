@@ -70,6 +70,7 @@ const getOffsetPolygonPoints = (mmPts: [number, number][], offsetMm: number): st
 
 const hasActivePhoto = computed(() => Boolean(props.photoUrl && props.showPhoto))
 
+// czy tego  juz nie ma
 const photoRectPct = computed(() => {
   let minX = 0
   let minY = 0

@@ -29,6 +29,7 @@ import {
   ArrowUp,
   Shirt,
   AlertTriangle,
+  Info,
 } from 'lucide-vue-next'
 import { useOptimizationAddingStore } from '@/stores/addingOptimizationStore'
 import { login, useAuth } from '@/stores/authStore'
@@ -281,7 +282,7 @@ watch(
                       <DropdownMenuTrigger as-child>
                         <Button
                           variant="outline"
-                          class="h-9 px-4 gap-2 rounded-lg border border-foreground text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                          class="h-9 px-4 gap-2 rounded-lg border-[1.5px] border-foreground text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
                           :disabled="isDownloadingPdf || isLayoutIncomplete"
                         >
                           <Loader2 v-if="isDownloadingPdf" class="h-4 w-4 animate-spin" />
@@ -299,7 +300,7 @@ watch(
                         >
                           <FileText class="h-4 w-4 shrink-0 mt-0.5" />
                           <div class="flex flex-col gap-0.5">
-                            <span class="font-medium leading-tight">
+                            <span class="font-medium font-inter leading-tight">
                               {{ t('optimizations.downloadPdfA4') }}
                             </span>
                             <span class="text-xs text-muted-foreground leading-snug">
@@ -314,7 +315,7 @@ watch(
                         >
                           <Maximize2 class="h-4 w-4 shrink-0 mt-0.5" />
                           <div class="flex flex-col gap-0.5">
-                            <span class="font-medium leading-tight">
+                            <span class="font-medium font-inter leading-tight">
                               {{ t('optimizations.downloadPdfActual') }}
                             </span>
                             <span class="text-xs text-muted-foreground leading-snug">
@@ -345,7 +346,7 @@ watch(
                       <Button
                         v-if="auth.user"
                         :disabled="isLayoutIncomplete"
-                        class="h-9 px-4 gap-2 rounded-lg border border-foreground text-foreground bg-brand-pink/50 hover:bg-brand-pink/80 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                        class="h-9 px-4 gap-2 rounded-lg border-[1.5px] border-foreground text-foreground bg-brand-pink/50 hover:bg-brand-pink/80 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
                         @click="openSave"
                       >
                         <Save class="h-4.5 w-4.5" />
@@ -354,7 +355,7 @@ watch(
                       <Button
                         v-else
                         variant="outline"
-                        class="h-9 px-4 gap-2 rounded-lg border border-foreground text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs"
+                        class="h-9 px-4 gap-2 rounded-lg border-[1.5px] border-foreground text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs"
                         @click="login(route.fullPath)"
                       >
                         <LogIn class="h-4.5 w-4.5" />
@@ -453,16 +454,44 @@ watch(
                   {{ t('optimizations.placementOfPieces') }}
                 </h2>
 
-                <span
-                  v-if="isLayoutIncomplete"
-                  :title="blockedActionTooltip"
-                  class="inline-flex items-center gap-1.5 rounded-md border border-amber-500/50 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-foreground shrink-0"
-                >
-                  <AlertTriangle class="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                  <span class="font-inter">
-                    {{ t('optimizations.incompleteLayoutBadge') }}
+                <div class="flex items-center gap-2 shrink-0">
+                  <span
+                    v-if="isLayoutIncomplete"
+                    :title="blockedActionTooltip"
+                    class="inline-flex items-center gap-1.5 rounded-md border border-amber-500/50 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-foreground shrink-0"
+                  >
+                    <AlertTriangle class="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                    <span class="font-inter">
+                      {{ t('optimizations.incompleteLayoutBadge') }}
+                    </span>
                   </span>
-                </span>
+
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger as-child>
+                        <button
+                          type="button"
+                          class="cursor-help text-muted-foreground transition-colors hover:text-foreground focus:outline-hidden"
+                          :aria-label="t('optimizations.placementInfoLabel')"
+                        >
+                          <Info class="h-4 w-4" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent
+                        side="bottom"
+                        align="end"
+                        :side-offset="8"
+                        class="max-w-xs w-fit text-xs text-popover-foreground bg-popover/95 border border-border p-3 rounded-xl"
+                      >
+                        {{
+                          optimization.isSaved
+                            ? t('optimizations.placementInfoSaved')
+                            : t('optimizations.placementInfoEditable')
+                        }}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
               </div>
 
               <OptimizationPreview

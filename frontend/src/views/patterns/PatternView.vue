@@ -148,7 +148,7 @@ watch(
   <GridLayout>
     <div class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-6">
       <PageHeader
-        :title="pattern?.name ?? (isFetching ? '' : 'Pattern details')"
+        :title="pattern?.name ?? (isFetching ? '' : t('patterns.details'))"
         :full-width="true"
       >
         <template v-if="pattern && pattern.visibility === 'PUBLIC'" #title-extra>
@@ -169,7 +169,7 @@ watch(
               v-if="pattern"
               type="button"
               variant="outline"
-              class="inline-flex! h-9! w-fit! shrink-0! flex-row! cursor-pointer items-center! justify-center! gap-1.5! rounded-lg! border-2! border-foreground/70! bg-background! px-3.5! text-sm! font-medium! whitespace-nowrap! text-foreground! hover:bg-brand-pink! hover:text-brand-pink-foreground! hover:border-foreground/70!"
+              class="inline-flex! h-9! w-fit! shrink-0! flex-row! cursor-pointer items-center! justify-center! gap-1.5! rounded-lg! border-[1.5px]! border-foreground/70! bg-background! px-3.5! text-sm! font-medium! whitespace-nowrap! text-foreground! hover:bg-brand-pink! hover:text-brand-pink-foreground! hover:border-foreground/70!"
               @click="optimize"
             >
               <Puzzle class="size-4 shrink-0" />

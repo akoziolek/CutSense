@@ -258,7 +258,7 @@ watch(
 
 <template>
   <GridLayout>
-    <div class="mx-auto w-full max-w-screen-2xl space-y-8 px-4 py-6 sm:px-12 sm:py-10 lg:px-14">
+    <div class="mx-auto w-full max-w-screen-2xl space-y-4 px-4 py-6 sm:px-12 sm:py-10 lg:px-14">
       <PageHeader
         :title="
           optimization
@@ -346,7 +346,7 @@ watch(
                       <Button
                         v-if="auth.user"
                         :disabled="isLayoutIncomplete"
-                        class="h-9 px-4 gap-2 rounded-lg border-[1.5px] border-foreground text-foreground bg-brand-pink/50 hover:bg-brand-pink/80 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                        class="h-9 px-4 gap-2 rounded-lg border-[1.5px] text-foreground bg-brand-pink/50 hover:bg-brand-pink/80 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
                         @click="openSave"
                       >
                         <Save class="h-4.5 w-4.5" />
@@ -355,7 +355,7 @@ watch(
                       <Button
                         v-else
                         variant="outline"
-                        class="h-9 px-4 gap-2 rounded-lg border-[1.5px] border-foreground text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs"
+                        class="h-9 px-4 gap-2 rounded-lg border-[1.5px] text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs"
                         @click="login(route.fullPath)"
                       >
                         <LogIn class="h-4.5 w-4.5" />
@@ -444,7 +444,7 @@ watch(
             :back-to="{ name: 'OptimizationNew' }"
           />
 
-          <div v-else class="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-start">
+            <div v-else class="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-start">
             <div
               :class="isCanvasExpanded ? 'lg:col-span-2' : 'lg:col-span-1'"
               class="w-full space-y-3"
@@ -481,12 +481,12 @@ watch(
                         side="bottom"
                         align="end"
                         :side-offset="8"
-                        class="max-w-xs w-fit text-xs text-popover-foreground bg-popover/95 border border-border p-3 rounded-xl"
+                        class="max-w-[240px] text-pretty text-xs text-popover-foreground bg-popover/95 border border-border p-3 rounded-xl"
                       >
                         {{
                           optimization.isSaved
                             ? t('optimizations.placementInfoSaved')
-                            : t('optimizations.placementInfoEditable')
+                            : t('optimizations.runEditableDescription')
                         }}
                       </TooltipContent>
                     </Tooltip>

@@ -29,10 +29,6 @@ watch(
 
 <template>
   <div class="space-y-6">
-    <p class="text-sm text-muted-foreground">
-      {{ $t('optimizations.fabricSourceDescription') }}
-    </p>
-
     <div
       class="mx-auto grid w-full grid-cols-1 gap-6 pb-14 sm:mt-14"
       :class="isLoggedIn ? 'max-w-3xl sm:grid-cols-2' : 'max-w-4xl'"

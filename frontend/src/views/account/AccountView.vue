@@ -13,26 +13,21 @@ const { state: auth } = useAuth()
 <template>
   <GridLayout>
     <div class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-8">
-      <div class="space-y-1.5">
-        <PageHeader :title="t('account.details')">
-          <template #actions>
-            <Button
-              as-child
-              variant="ghost"
-              size="sm"
-              class="border-2 whitespace-nowrap hover:bg-brand-grey! hover:text-foreground"
-            >
-              <RouterLink to="/account/edit">
-                <Pencil class="w-4 h-4 shrink-0" />
-                {{ t('common.actions.edit') }}
-              </RouterLink>
-            </Button>
-          </template>
-        </PageHeader>
-        <p class="text-sm text-muted-foreground ml-4">
-          {{ t('account.detailsDescription') }}
-        </p>
-      </div>
+      <PageHeader :title="t('account.details')" :description="t('account.detailsDescription')">
+        <template #actions>
+          <Button
+            as-child
+            variant="ghost"
+            size="sm"
+            class="border-[1.5px] whitespace-nowrap hover:bg-brand-grey! hover:text-foreground"
+          >
+            <RouterLink to="/account/edit">
+              <Pencil class="w-4 h-4 shrink-0" />
+              {{ t('common.actions.edit') }}
+            </RouterLink>
+          </Button>
+        </template>
+      </PageHeader>
       <div v-if="!auth.loaded" class="max-w-2xl space-y-5 ml-4">
         <div v-for="i in 2" :key="i" class="space-y-1.5">
           <div class="h-5 w-24 rounded bg-muted animate-pulse" />

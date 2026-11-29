@@ -82,12 +82,25 @@ const title = computed(() => {
       return t('optimizations.strategy')
   }
 })
+
+const description = computed(() => {
+  switch (step.value) {
+    case 1:
+      return t('optimizations.fabricSourceDescription')
+    case 4:
+      return t('optimizations.elementsDescription')
+    case 5:
+      return t('optimizations.strategyDescription')
+    default:
+      return undefined
+  }
+})
 </script>
 
 <template>
   <GridLayout>
     <div class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-6">
-      <PageHeader :title="title" show-cancel @cancel="handleCancel">
+      <PageHeader :title="title" :description="description" show-cancel @cancel="handleCancel">
         <template #actions>
           <StepCounter :current-step="step" :total-steps="TOTAL_STEPS" />
         </template>

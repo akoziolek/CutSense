@@ -10,8 +10,6 @@ import type {
   PlacementDto,
 } from '../dto/optimization-view.dto.js';
 import type { PointDto } from '../../../common/geometry/point.dto.js';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
 
 export interface Bounds {
   minX: number;
@@ -30,21 +28,6 @@ export interface TileGridPlan {
   rows: number;
   activeCells: Map<string, number>;
   totalPages: number;
-}
-
-const REGULAR_FONT_PATH = path.resolve(
-  process.cwd(),
-  'assets/fonts/Inter_18pt-Regular.ttf',
-);
-
-const BOLD_FONT_PATH = path.resolve(
-  process.cwd(),
-  'assets/fonts/Inter_18pt-Regular.ttf',
-);
-
-export function registerPdfFonts(doc: PDFKit.PDFDocument): void {
-  doc.registerFont('Inter', REGULAR_FONT_PATH);
-  doc.registerFont('Inter-Bold', BOLD_FONT_PATH);
 }
 
 export function getFabricPolygon(

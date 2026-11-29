@@ -282,7 +282,7 @@ watch(
                       <DropdownMenuTrigger as-child>
                         <Button
                           variant="outline"
-                          class="h-9 px-4 gap-2 rounded-lg border-[1.5px] text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                          class="h-9 px-4 gap-2 rounded-lg border-[1.5px] border-foreground text-foreground bg-background hover:bg-muted/20 cursor-pointer font-medium shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
                           :disabled="isDownloadingPdf || isLayoutIncomplete"
                         >
                           <Loader2 v-if="isDownloadingPdf" class="h-4 w-4 animate-spin" />
@@ -444,25 +444,37 @@ watch(
             :back-to="{ name: 'OptimizationNew' }"
           />
 
-          <div v-else class="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-start">
+            <div v-else class="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-start">
             <div
               :class="isCanvasExpanded ? 'lg:col-span-2' : 'lg:col-span-1'"
               class="w-full space-y-3"
             >
               <div class="flex items-center justify-between gap-3 min-h-7">
-                <div class="w-full flex items-center justify-between gap-2">
-                  <h2 class="text-xl font-bold font-inter tracking-tight text-foreground">
-                    {{ t('optimizations.placementOfPieces') }}
-                  </h2>
-                  <TooltipProvider v-if="!optimization.isSaved">
+                <h2 class="text-xl font-bold font-inter tracking-tight text-foreground">
+                  {{ t('optimizations.placementOfPieces') }}
+                </h2>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <span
+                    v-if="isLayoutIncomplete"
+                    :title="blockedActionTooltip"
+                    class="inline-flex items-center gap-1.5 rounded-md border border-amber-500/50 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-foreground shrink-0"
+                  >
+                    <AlertTriangle class="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                    <span class="font-inter">
+                      {{ t('optimizations.incompleteLayoutBadge') }}
+                    </span>
+                  </span>
+
+                  <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger as-child>
                         <button
                           type="button"
                           class="cursor-help text-muted-foreground transition-colors hover:text-foreground focus:outline-hidden"
+                          :aria-label="t('optimizations.placementInfoLabel')"
                         >
                           <Info class="h-4 w-4" />
-                          <span class="sr-only">{{ t('optimizations.placementOfPieces') }}</span>
                         </button>
                       </TooltipTrigger>
                       <TooltipContent
@@ -471,22 +483,15 @@ watch(
                         :side-offset="8"
                         class="max-w-[240px] text-pretty text-xs text-popover-foreground bg-popover/95 border border-border p-3 rounded-xl"
                       >
-                        {{ t('optimizations.runEditableDescription') }}
+                        {{
+                          optimization.isSaved
+                            ? t('optimizations.placementInfoSaved')
+                            : t('optimizations.runEditableDescription')
+                        }}
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 </div>
-
-                <span
-                  v-if="isLayoutIncomplete"
-                  :title="blockedActionTooltip"
-                  class="inline-flex items-center gap-1.5 rounded-md border border-amber-500/50 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-foreground shrink-0"
-                >
-                  <AlertTriangle class="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                  <span class="font-inter">
-                    {{ t('optimizations.incompleteLayoutBadge') }}
-                  </span>
-                </span>
               </div>
 
               <OptimizationPreview

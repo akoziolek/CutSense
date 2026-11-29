@@ -12,6 +12,15 @@ interface ShapeAnalysisResponse {
   shapes: Point2D[][]
   imageWidth: number
   imageHeight: number
+  pxPerMm?: number | null
+  arucoDetected?: boolean
+  rectifiedImageBase64?: string | null
+}
+
+async function dataUrlToFile(dataUrl: string, fileName: string): Promise<File> {
+  const response = await fetch(dataUrl)
+  const blob = await response.blob()
+  return new File([blob], fileName, { type: blob.type || 'image/jpeg' })
 }
 
 const isPatternSize = (value: string | undefined): value is PATTERN_SIZE =>
@@ -59,7 +68,15 @@ export function usePatternBoundaryAnalysis() {
         throw new Error('Invalid boundary returned.')
       }
 
+      if (result.rectifiedImageBase64) {
+        const rectifiedFile = await dataUrlToFile(result.rectifiedImageBase64, file.name)
+        await patternStore.replacePhotoFile(photoIndex, rectifiedFile)
+      }
+
       await patternStore.updatePhotoDimensions(photoIndex, result.imageWidth, result.imageHeight)
+      if (result.pxPerMm && result.pxPerMm > 0) {
+        await patternStore.updatePhotoScale(photoIndex, result.pxPerMm)
+      }
       patternStore.setPhotoShapes(photoIndex, result.shapes)
       onAnalyzed?.(photoIndex)
       return null

@@ -57,14 +57,11 @@ import {
 } from '../../common/dto/bulk-delete.dto.js';
 import { RenameOptimizationDto } from './dto/rename-optimization.dto.js';
 
+import { PdfLangParam } from '../../common/pdf/pdf-document.util.js';
+
 enum PdfFormatParam {
   A4 = 'a4',
   ACTUAL = 'actual',
-}
-
-enum PdfLangParam {
-  PL = 'pl',
-  EN = 'en',
 }
 
 @Controller('optimizations')

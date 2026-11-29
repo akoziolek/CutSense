@@ -12,44 +12,19 @@ import {
 } from './pdf-geometry.util.js';
 import { type PdfLang, getPdfLabels } from './pdf-labels.js';
 
-export const MM_TO_PT = 72 / 25.4;
+import {
+  MM_TO_PT,
+  PDF_PALETTE,
+  drawSafeText,
+} from '../../../common/pdf/pdf-document.util.js';
 
-export const PDF_PALETTE = {
-  inkPrimary: '#0F172A',
-  inkSecondary: '#334155',
-  inkMuted: '#64748B',
-  borderLight: '#CBD5E1',
-  gridLine: '#E2E8F0',
-  fabricFill: '#FAFAFA',
-  fabricStroke: '#334155',
-  pieceFill: '#E2E8F0',
-  pieceStroke: '#0F172A',
-  seamStroke: '#94A3B8',
-  cuttingStroke: '#475569',
-  tileGuide: '#64748B',
-  tileBadgeBg: '#F1F5F9',
-  tileOverlayStroke: '#2563EB',
-  tileOverlayBg: '#EFF6FF',
-};
+export { MM_TO_PT, PDF_PALETTE, drawSafeText };
 
 export interface ClipBox {
   minX: number;
   minY: number;
   maxX: number;
   maxY: number;
-}
-
-export function drawSafeText(
-  doc: PDFKit.PDFDocument,
-  text: string,
-  x: number,
-  y: number,
-  options: PDFKit.Mixins.TextOptions = {},
-): void {
-  doc.page.margins = { top: 0, bottom: 0, left: 0, right: 0 };
-  doc.text(text, x, y, { ...options, lineBreak: false });
-  doc.x = 0;
-  doc.y = 0;
 }
 
 export function drawSummaryCoverPage(

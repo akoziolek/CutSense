@@ -103,6 +103,9 @@ const detectFabricBoundary = async () => {
     }
     points.value = shape
     updateOriginalPoints(shape)
+    if (fabricStore.config.pxPerMm && fabricStore.config.pxPerMm > 0) {
+      pxPerMm.value = fabricStore.config.pxPerMm
+    }
   } finally {
     void nextTick(() => {
       isSyncing = false

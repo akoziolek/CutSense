@@ -5,6 +5,12 @@ from ultralytics import YOLO
 from ultralytics.engine.results import Results
 
 from shape_types import ShapeAnalysisResult, PointPCT
+from utils.aruco_calibration import (
+    calibrate_and_rectify_with_aruco,
+    finalize_calibrated_result,
+    is_contour_inside_masked_polygons,
+    is_contour_outside_valid_photo,
+)
 from utils.visualize_countours import visualize_and_save
 from utils.prepare_pixels import _decode_and_validate_image
 from utils.process_contours import _simplify_contour, _normalize_points_to_pct
@@ -23,11 +29,13 @@ def _load_model() -> YOLO:
 
 def analyze_pattern_shape(image_bytes: bytes) -> ShapeAnalysisResult:
     image = _decode_and_validate_image(image_bytes)
-    img_h, img_w = image.shape[:2]
+    calibration = calibrate_and_rectify_with_aruco(image)
+    analysis_image = calibration.detection_image
+    img_h, img_w = calibration.rectified_image.shape[:2]
 
     model = _load_model()
     # params = confidence threshold, Intersection over Union (iou) - when two intersecting shapes mean that they are one
-    results = cast(List[Results], model.predict(source=image, conf=0.42, iou=0.45, verbose=False))
+    results = cast(List[Results], model.predict(source=analysis_image, conf=0.42, iou=0.45, verbose=False))
     result = results[0]
 
     shapes: List[List[PointPCT]] = []
@@ -37,6 +45,11 @@ def analyze_pattern_shape(image_bytes: bytes) -> ShapeAnalysisResult:
             pts_px = mask.astype(np.int32)
             if len(pts_px) < 3:
                 continue
+            # check if shape is for sure not in calibration pdf area or synthetic warp border
+            if is_contour_inside_masked_polygons(pts_px, calibration.masked_polygons):
+                continue
+            if is_contour_outside_valid_photo(pts_px, calibration.valid_photo_polygon):
+                continue
 
             approx_pts = _simplify_contour(pts_px, frame_size=(img_h, img_w), max_points=20, epsilon_ratio=0.004)
             pattern_points = _normalize_points_to_pct(approx_pts, img_w, img_h)
@@ -44,11 +57,7 @@ def analyze_pattern_shape(image_bytes: bytes) -> ShapeAnalysisResult:
             if len(pattern_points) >= 3:
                 shapes.append(pattern_points)
 
-    return {
-        "imageWidth": img_w,
-        "imageHeight": img_h,
-        "shapes": shapes,
-    }
+    return finalize_calibrated_result(calibration, shapes)
 
 
 if __name__ == "__main__":

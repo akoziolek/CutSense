@@ -467,6 +467,9 @@
     "pieceLabel": "Element #{number}{copy}",
     "pieceNeedsCopy": "Add at least one copy or remove this piece.",
     "placementOfPieces": "Placement of pieces",
+    "placementInfoLabel": "Placement preview info",
+    "placementInfoEditable": "Drag pattern pieces to adjust placement, scroll to zoom, and use the toolbar to toggle allowances, coordinates, or photo preview.",
+    "placementInfoSaved": "Scroll to zoom, drag the canvas to pan, and use the toolbar to toggle allowances, coordinates, or photo preview.",
     "plural": "optimizations",
     "prepareFailed": "Could not prepare the optimization configuration. Please try again.",
     "prepareConfiguration": "Prepare configuration",
@@ -604,7 +607,19 @@
     "lineLengthPlaceholder": "e.g. 8.5",
     "threadDirection": "Thread Direction",
     "threadDirectionDescription": "Defines the primary thread direction (warp angle) used for nesting and pattern alignment.",
-    "workspaceCanvas": "Workspace canvas"
+    "workspaceCanvas": "Workspace canvas",
+    "arucoTitle": "Automatic scale & perspective (A4 sheet)",
+    "arucoDescription": "Optional - place our printable A4 sheet beside your material to skip manual measuring.",
+    "arucoHowItWorks": "How it works",
+    "arucoDownloadPdf": "Download calibration PDF",
+    "arucoDownloadError": "Could not download the calibration PDF. Please try again.",
+    "arucoStep1Title": "Print A4 (100% scale)",
+    "arucoStep1Desc": "Choose Actual Size (no \"Fit to page\") and check the 10 cm bar.",
+    "arucoStep2Title": "Place next to material",
+    "arucoStep2Desc": "Lay flat on the same table, keeping all 4 corner codes visible.",
+    "arucoStep3Title": "Upload photo",
+    "arucoStep3Desc": "Perspective and real dimensions are detected automatically.",
+    "arucoStepFallback": "Without the sheet, you can still set the scale manually in the next step."
   },
   "comingSoon": "Coming soon"
 }

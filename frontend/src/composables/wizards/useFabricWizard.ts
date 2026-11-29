@@ -11,6 +11,15 @@ interface ShapeAnalysisResponse {
   shapes: Point2D[][]
   imageWidth: number
   imageHeight: number
+  pxPerMm?: number | null
+  arucoDetected?: boolean
+  rectifiedImageBase64?: string | null
+}
+
+async function dataUrlToFile(dataUrl: string, fileName: string): Promise<File> {
+  const response = await fetch(dataUrl)
+  const blob = await response.blob()
+  return new File([blob], fileName, { type: blob.type || 'image/jpeg' })
 }
 
 export function useFabricBoundaryAnalysis() {
@@ -43,7 +52,17 @@ export function useFabricBoundaryAnalysis() {
         throw new Error('Shape analysis returned an invalid boundary.')
       }
 
-      await fabricStore.updateConfig({ shapes: result.shapes })
+      if (result.rectifiedImageBase64) {
+        const rectifiedFile = await dataUrlToFile(result.rectifiedImageBase64, picture.name)
+        await fabricStore.replaceAnalyzedFile(rectifiedFile)
+      }
+
+      await fabricStore.updateConfig({
+        shapes: result.shapes,
+        imageWidth: result.imageWidth,
+        imageHeight: result.imageHeight,
+        ...(result.pxPerMm && result.pxPerMm > 0 ? { pxPerMm: result.pxPerMm } : {}),
+      })
       return shape
     } catch (error) {
       console.error('Failed to analyze fabric photo:', error)
@@ -82,23 +101,23 @@ export function useCreateFabric() {
     })
 
     const boundary = toPostgisBoundary(config.shapes[0] ?? [], config)
-    const imageWidthMm = Math.round(config.imageWidth / config.pxPerMm)
-    const imageHeightMm = Math.round(config.imageHeight / config.pxPerMm)
-
-    const formData = new FormData()
-    formData.append('picture', file)
-    formData.append('name', payload.name)
-    if (payload.description) {
-      formData.append('description', payload.description)
-    }
-    formData.append('boundary', JSON.stringify(boundary))
-    formData.append('imageWidthMm', String(imageWidthMm))
-    formData.append('imageHeightMm', String(imageHeightMm))
-    formData.append('grainline', String(config.threadAngle))
-    formData.append('tagIds', JSON.stringify(payload.tags.map((tag) => tag.id)))
+    const imageWidthMm = Math.max(1, Math.round(config.imageWidth / config.pxPerMm))
+    const imageHeightMm = Math.max(1, Math.round(config.imageHeight / config.pxPerMm))
 
     isSubmitting.value = true
     try {
+      const formData = new FormData()
+      formData.append('picture', file)
+      formData.append('name', payload.name)
+      if (payload.description) {
+        formData.append('description', payload.description)
+      }
+      formData.append('boundary', JSON.stringify(boundary))
+      formData.append('imageWidthMm', String(imageWidthMm))
+      formData.append('imageHeightMm', String(imageHeightMm))
+      formData.append('grainline', String(config.threadAngle))
+      formData.append('tagIds', JSON.stringify(payload.tags.map((tag) => tag.id)))
+
       const createdFabric = await api<{ id: number }>('/fabrics', {
         method: 'POST',
         body: formData,

@@ -302,6 +302,14 @@ export const usePatternAddingStore = defineStore('addingPattern', () => {
     return persistConfigs()
   }
 
+  async function replacePhotoFile(photoIndex: number, newFile: File) {
+    if (photoIndex < 0 || photoIndex >= photos.value.length) return
+    const nextPhotos = [...photos.value]
+    nextPhotos[photoIndex] = newFile
+    photos.value = nextPhotos
+    await set(STORAGE_PHOTOS_KEY, nextPhotos)
+  }
+
   function updatePhotoRotation(photoIndex: number, rotation: number) {
     const config = photoConfigs.value[photoIndex]
     if (!config) return
@@ -413,6 +421,7 @@ export const usePatternAddingStore = defineStore('addingPattern', () => {
     removeShapeById,
     updateShapePoints,
     updatePhotoScale,
+    replacePhotoFile,
     updatePhotoRotation,
     updatePhotoDimensions,
     syncPiecesFromConfigs,

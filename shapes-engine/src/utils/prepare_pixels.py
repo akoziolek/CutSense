@@ -66,3 +66,10 @@ def _get_center_coord(width: int, height: int, center_box_ratio: float) -> Tuple
 def _get_center(array: np.ndarray, width: int, height: int, center_box_ratio: float):
     (x_min, x_max, y_min, y_max) = _get_center_coord(width, height, center_box_ratio)
     return array[y_min:y_max, x_min:x_max].reshape(-1, 3)
+
+
+def estimate_border_median_bgr(image: np.ndarray, border_box_ratio: float = 0.05) -> Tuple[int, int, int]:
+    height, width = image.shape[:2]
+    border_pixels = _get_border(image, width, height, border_box_ratio)
+    med = np.median(border_pixels, axis=0)
+    return int(med[0]), int(med[1]), int(med[2])

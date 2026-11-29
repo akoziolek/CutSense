@@ -28,8 +28,12 @@ export class StorageService {
     @Inject(ConfigService) private readonly configService: ConfigService,
   ) {
     this.bucketName = this.configService.getOrThrow<string>('S3_BUCKET_NAME');
-    this.internalEndpoint = this.configService.get<string>('S3_ENDPOINT');
-    this.publicEndpoint = this.configService.get<string>('S3_PUBLIC_ENDPOINT');
+    this.internalEndpoint = this.configService
+      .get<string>('S3_ENDPOINT')
+      ?.replace(/\/+$/, '');
+    this.publicEndpoint = this.configService
+      .get<string>('S3_PUBLIC_ENDPOINT')
+      ?.replace(/\/+$/, '');
 
     const region =
       this.configService.get<string>('S3_REGION') ||
@@ -62,8 +66,14 @@ export class StorageService {
     file: Express.Multer.File,
     folderPath: string,
   ): Promise<string> {
-    const extension = file.originalname.split('.').pop();
-    const key = `${folderPath}/${randomUUID()}.${extension}`;
+    const dotIndex = file.originalname.lastIndexOf('.');
+    const extension =
+      dotIndex > 0 && dotIndex < file.originalname.length - 1
+        ? file.originalname.slice(dotIndex + 1)
+        : undefined;
+    const key = extension
+      ? `${folderPath}/${randomUUID()}.${extension}`
+      : `${folderPath}/${randomUUID()}`;
 
     const command = new PutObjectCommand({
       Bucket: this.bucketName,

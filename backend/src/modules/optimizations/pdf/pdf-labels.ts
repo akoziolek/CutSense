@@ -1,4 +1,6 @@
-export type PdfLang = 'pl' | 'en';
+import type { PdfLang } from '../../../common/pdf/pdf-document.util.js';
+
+export type { PdfLang };
 
 export interface PdfLabels {
   defaultTitle: string;

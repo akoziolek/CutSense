@@ -1,12 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import PDFDocument from 'pdfkit';
 import type { OptimizationViewDto } from '../dto/optimization-view.dto.js';
+
+import {
+  A4_HEIGHT_MM,
+  A4_WIDTH_MM,
+  collectPdfBuffer,
+  createA4PdfDocument,
+} from '../../../common/pdf/pdf-document.util.js';
 import {
   buildTileGridPlan,
   computeBounds,
   getFabricPolygon,
   offsetPolygon,
-  registerPdfFonts,
   toTuplePolygon,
 } from './pdf-geometry.util.js';
 import {
@@ -22,9 +27,6 @@ import { RequestValidationException } from '../../../common/exceptions/request-v
 
 export type OptimizationPdfFormat = 'a4' | 'actual';
 
-const A4_WIDTH_MM = 210;
-const A4_HEIGHT_MM = 297;
-
 @Injectable()
 export class OptimizationPdfService {
   async generate(
@@ -33,10 +35,10 @@ export class OptimizationPdfService {
     lang: OptimizationPdfLang = 'en',
   ): Promise<{ buffer: Buffer; filename: string }> {
     if (!view.stats) {
-          throw new RequestValidationException(
-            'Pdf can only be generated for valid optimizations',
-          );
-        }
+      throw new RequestValidationException(
+        'Pdf can only be generated for valid optimizations',
+      );
+    }
     const buffer =
       format === 'actual'
         ? await this.renderTiledA4ActualPdf(view, lang)
@@ -191,34 +193,14 @@ export class OptimizationPdfService {
     isLandscape: boolean,
     title: string,
   ): PDFKit.PDFDocument {
-    const doc = new PDFDocument({
-      size: 'A4',
-      layout: isLandscape ? 'landscape' : 'portrait',
-      margins: { top: 0, bottom: 0, left: 0, right: 0 },
-      autoFirstPage: false,
-      info: { Title: title },
-    });
-    registerPdfFonts(doc);
-
-    doc.on('pageAdded', () => {
-      doc.page.margins = { top: 0, bottom: 0, left: 0, right: 0 };
-    });
-
-    return doc;
+    return createA4PdfDocument(isLandscape, title);
   }
 
   private collectBuffer(
     doc: PDFKit.PDFDocument,
     renderFn: () => void,
   ): Promise<Buffer> {
-    const chunks: Buffer[] = [];
-    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
-
-    return new Promise((resolve, reject) => {
-      doc.on('end', () => resolve(Buffer.concat(chunks)));
-      doc.on('error', reject);
-      renderFn();
-    });
+    return collectPdfBuffer(doc, renderFn);
   }
 
   private sanitizeFilename(raw: string): string {

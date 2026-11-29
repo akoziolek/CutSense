@@ -83,7 +83,7 @@ const apply = () => {
       </Button>
     </PopoverTrigger>
 
-    <PopoverContent align="end" :sideOffset="12" class="w-[22rem] max-w-[calc(100vw-2rem)] p-0">
+    <PopoverContent align="end" :sideOffset="12" class="z-30 w-[22rem] max-w-[calc(100vw-2rem)] p-0">
       <header class="flex items-center justify-between px-4 py-3">
         <h2 class="text-sm font-bold font-inter">{{ t('common.filters.detailed') }}</h2>
         <button

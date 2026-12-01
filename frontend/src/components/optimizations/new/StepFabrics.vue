@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Layers, Ruler } from 'lucide-vue-next'
 import type { Point2D } from '@/types/geometry'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -38,12 +39,7 @@ const store = useOptimizationAddingStore()
 const { state } = useAuth()
 const { t } = useI18n()
 const isLoggedIn = computed(() => state.user !== null)
-const {
-  patternPieces,
-  patternDetails,
-  load,
-  loadError: patternLoadError,
-} = useOptimizationSetup()
+const { patternPieces, patternDetails, load, loadError: patternLoadError } = useOptimizationSetup()
 onMounted(load)
 
 const previewsById = computed(() => {
@@ -198,75 +194,82 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
       the remaining pieces. Each fabric gets its own layout.
     </p>
 
-    <section class="space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-base font-bold font-inter">
+    <section
+      class="grid grid-cols-1 gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:items-start"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2 lg:col-start-1 lg:row-start-1">
+        <h2 class="text-base font-bold font-inter">
           Select pieces
           <span class="ml-2 text-xs font-normal text-muted-foreground">
             {{ selected.length }} selected · {{ unassignedCount }} without fabric
           </span>
         </h2>
 
-<div class="flex flex-wrap items-center justify-end gap-2 lg:w-[17.5rem] lg:shrink-0">
-  <Button type="button" variant="outline" size="sm" class="text-xs" @click="selectAll">
-    Select all
-  </Button>
-  <Button
-    type="button"
-    variant="outline"
-    size="sm"
-    class="text-xs"
-    :disabled="!unassignedCount"
-    @click="selectUnassigned"
-  >
-    Select unassigned
-  </Button>
-  <Button
-    type="button"
-    variant="ghost"
-    size="sm"
-    class="pr-1 text-xs"
-    :disabled="!hasSelection"
-    @click="clearSelection"
-  >
-    Clear
-  </Button>
-</div>
-      </div>
-
-      <div class="flex flex-col items-start gap-6 lg:flex-row">
-        <div class="w-full min-w-0 flex-1 space-y-3">
-          <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-            <PieceSelectCard
-              v-for="item in store.numberedPieces"
-              :key="item.piece.key"
-              :label="
-                t('optimizations.pieceLabel', {
-                  number: item.number,
-                  copy: item.copy ? `.${item.copy}` : '',
-                })
-              "
-              :points="item.points"
-              :preview="previewsById.get(item.piece.patternPieceId)"
-              :normal-count="item.piece.normalCount"
-              :mirrored-count="item.piece.mirroredCount"
-              :fabric-label="labelOfFabric(item.piece.fabricKey)"
-              :fabric-pill-class="fabricPillClass(item.piece.fabricKey)"
-              :selected="isSelected(item.piece.key)"
-              @toggle="toggle(item.piece.key)"
-            />
-          </div>
-          <p v-if="patternLoadError" class="text-xs text-destructive" role="alert">
-            {{ patternLoadError }}
-          </p>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="h-7 px-2.5 text-xs bg-muted/35 text-foreground/80 hover:bg-muted/60 hover:text-foreground cursor-pointer"
+            @click="selectAll"
+          >
+            Select all
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="h-7 px-2.5 text-xs bg-muted/35 text-foreground/80 hover:bg-muted/60 hover:text-foreground cursor-pointer"
+            :disabled="!unassignedCount"
+            @click="selectUnassigned"
+          >
+            Select unassigned
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="h-7 px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+            :disabled="!hasSelection"
+            @click="clearSelection"
+          >
+            Clear
+          </Button>
         </div>
-
-        <FabricGroupsPanel
-          :can-add-fabric="hasSelection"
-          @select-group="selectGroup"
-          @add-fabric="openFabricDialog"
-        />
       </div>
+
+      <div class="w-full min-w-0 space-y-3 lg:col-start-1 lg:row-start-2">
+        <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+          <PieceSelectCard
+            v-for="item in store.numberedPieces"
+            :key="item.piece.key"
+            :label="
+              t('optimizations.pieceLabel', {
+                number: item.number,
+                copy: item.copy ? `.${item.copy}` : '',
+              })
+            "
+            :points="item.points"
+            :preview="previewsById.get(item.piece.patternPieceId)"
+            :normal-count="item.piece.normalCount"
+            :mirrored-count="item.piece.mirroredCount"
+            :fabric-label="labelOfFabric(item.piece.fabricKey)"
+            :fabric-pill-class="fabricPillClass(item.piece.fabricKey)"
+            :selected="isSelected(item.piece.key)"
+            @toggle="toggle(item.piece.key)"
+          />
+        </div>
+        <p v-if="patternLoadError" class="text-xs text-destructive" role="alert">
+          {{ patternLoadError }}
+        </p>
+      </div>
+
+      <FabricGroupsPanel
+        class="lg:col-start-2 lg:row-start-2"
+        :can-add-fabric="hasSelection"
+        @select-group="selectGroup"
+        @add-fabric="openFabricDialog"
+      />
     </section>
 
     <Dialog :open="fabricDialogOpen" @update:open="setFabricDialogOpen">
@@ -275,7 +278,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
         :class="
           fabricDialogView === 'source'
             ? 'max-w-lg'
-            : 'h-[85vh] w-[92vw] max-h-[calc(100vh-2rem)] max-w-none sm:max-w-6xl grid-rows-[auto_minmax(0,1fr)] overflow-hidden'
+            : 'h-[85vh] w-[96vw] max-h-[calc(100vh-2rem)] max-w-none sm:max-w-8xl grid-rows-[auto_minmax(0,1fr)] overflow-hidden'
         "
       >
         <DialogHeader>
@@ -298,37 +301,41 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
         </DialogHeader>
 
         <div v-if="fabricDialogView === 'source'" class="grid gap-3 sm:grid-cols-2">
-          <Button
+          <button
             type="button"
-            variant="outline"
-            class="h-auto w-full min-w-0 justify-start whitespace-normal py-4 text-left"
+            class="flex w-full min-w-0 flex-col justify-start space-y-3 rounded-md border border-muted bg-card p-4 text-left shadow-xs transition-colors hover:border-border hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             @click="fabricDialogView = 'custom'"
           >
-            <span class="min-w-0 whitespace-normal">
-              <span class="block font-semibold">{{ t('optimizations.customDimensions') }}</span>
-              <span
-                class="mt-1 block whitespace-normal break-words text-xs font-normal text-muted-foreground"
-              >
-                Enter the width and height of a custom fabric.
+            <div
+              class="flex w-full items-center gap-2 border-b border-border/60 pb-2 dark:border-muted"
+            >
+              <Ruler class="h-4 w-4 shrink-0 text-foreground" />
+              <span class="font-inter text-xs font-bold uppercase tracking-wider text-foreground">
+                {{ t('optimizations.customDimensions') }}
               </span>
-            </span>
-          </Button>
-          <Button
+            </div>
+            <p class="whitespace-normal break-words text-xs font-medium text-muted-foreground">
+              Enter the width and height of a custom fabric.
+            </p>
+          </button>
+          <button
             v-if="isLoggedIn"
             type="button"
-            variant="outline"
-            class="h-auto w-full min-w-0 justify-start whitespace-normal py-4 text-left"
+            class="flex w-full min-w-0 flex-col justify-start space-y-3 rounded-md border border-muted bg-card p-4 text-left shadow-xs transition-colors hover:border-border hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             @click="fabricDialogView = 'library'"
           >
-            <span class="min-w-0 whitespace-normal">
-              <span class="block font-semibold">{{ t('optimizations.fabricLibrary') }}</span>
-              <span
-                class="mt-1 block whitespace-normal break-words text-xs font-normal text-muted-foreground"
-              >
-                Choose an existing fabric from your library.
+            <div
+              class="flex w-full items-center gap-2 border-b border-border/60 pb-2 dark:border-muted"
+            >
+              <Layers class="h-4 w-4 shrink-0 text-foreground" />
+              <span class="font-inter text-xs font-bold uppercase tracking-wider text-foreground">
+                {{ t('optimizations.fabricLibrary') }}
               </span>
-            </span>
-          </Button>
+            </div>
+            <p class="whitespace-normal break-words text-xs font-medium text-muted-foreground">
+              Choose an existing fabric from your library.
+            </p>
+          </button>
         </div>
 
         <div
@@ -351,7 +358,9 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
                     :placeholder="field.placeholder"
                     :model-value="size[field.key]"
                     class="h-9 pr-10 text-sm"
-                    @update:model-value="(v: string | number) => (size[field.key] = String(v ?? ''))"
+                    @update:model-value="
+                      (v: string | number) => (size[field.key] = String(v ?? ''))
+                    "
                     @keyup.enter="assignCustom"
                   />
                   <span
@@ -416,9 +425,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
             >
               Back
             </Button>
-            <Button type="button" :disabled="!canAddCustom" @click="assignCustom">
-              OK
-            </Button>
+            <Button type="button" :disabled="!canAddCustom" @click="assignCustom"> OK </Button>
           </div>
         </div>
 
@@ -441,11 +448,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
             >
               Back
             </Button>
-            <Button
-              type="button"
-              :disabled="!libraryPick || !hasSelection"
-              @click="assignLibrary"
-            >
+            <Button type="button" :disabled="!libraryPick || !hasSelection" @click="assignLibrary">
               OK
             </Button>
           </div>

@@ -39,7 +39,7 @@ const store = useOptimizationAddingStore()
       <li
         v-for="(f, i) in store.fabricPool"
         :key="f.key"
-        class="space-y-1.5 rounded-md border border-border/60 bg-muted/30 p-2 text-xs"
+        class="space-y-1.5 rounded-md border border-border/50 bg-background/80 p-2 text-xs"
       >
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
@@ -67,7 +67,7 @@ const store = useOptimizationAddingStore()
             type="button"
             size="icon"
             variant="ghost"
-            class="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+            class="h-7 w-7 shrink-0 rounded-lg transition-colors cursor-pointer text-destructive! bg-destructive/15! hover:bg-destructive/20! hover:text-destructive!"
             title="Unassign all pieces from this fabric"
             @click="store.assignPieces(store.piecesPerFabric.get(f.key) ?? [], null)"
           >
@@ -79,8 +79,8 @@ const store = useOptimizationAddingStore()
         <Button
           type="button"
           size="sm"
-          variant="outline"
-          class="h-7 w-full gap-1 text-xs"
+          variant="ghost"
+          class="h-7 w-full gap-1 text-xs bg-muted/30 text-foreground/80 hover:bg-muted/60 hover:text-foreground cursor-pointer"
           @click="emit('select-group', store.piecesPerFabric.get(f.key) ?? [])"
         >
           <MousePointerClick class="h-3.5 w-3.5" /> Select pieces

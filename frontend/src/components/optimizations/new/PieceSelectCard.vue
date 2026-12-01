@@ -63,11 +63,9 @@ const shape = computed(() => {
           : 'border-muted shadow-xs hover:shadow-md'
       "
     >
-      <Checkbox
-        :model-value="selected"
-        class="pointer-events-none absolute right-2 top-2 z-10 bg-background"
-        tabindex="-1"
-      />
+      <div class="absolute right-1 top-1 z-50 p-1">
+        <Checkbox :model-value="selected" class="pointer-events-none bg-background" tabindex="-1" />
+      </div>
 
       <div class="aspect-square overflow-hidden rounded-md bg-muted/20">
         <PatternPiecePreview
@@ -78,7 +76,13 @@ const shape = computed(() => {
           :shape-index="preview.shapeIndex"
           :all-shapes="preview.allShapes"
         />
-        <svg v-else :viewBox="shape.viewBox" class="h-full w-full p-3" role="img" :aria-label="label">
+        <svg
+          v-else
+          :viewBox="shape.viewBox"
+          class="h-full w-full p-3"
+          role="img"
+          :aria-label="label"
+        >
           <polygon
             :points="shape.polygon"
             class="fill-brand-violet/40 stroke-foreground"
@@ -102,7 +106,11 @@ const shape = computed(() => {
         >
           {{ fabricLabel }}
         </Badge>
-        <Badge v-else variant="outline" class="rounded-md font-normal text-warning-foreground">
+        <Badge
+          v-else
+          variant="outline"
+          class="rounded-lg text-xs sm:text-sm font-semibold border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive"
+        >
           No fabric
         </Badge>
       </div>

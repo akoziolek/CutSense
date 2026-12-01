@@ -1,8 +1,12 @@
 import {
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsInt,
+  IsNumber,
   IsPositive,
+  IsString,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -22,4 +26,16 @@ export class ShapeEngineResponseDto {
   @IsInt()
   @IsPositive()
   imageHeight!: number;
+
+  @ValidateIf((_, value) => value !== null)
+  @IsNumber()
+  @IsPositive()
+  pxPerMm!: number | null;
+
+  @IsBoolean()
+  arucoDetected!: boolean;
+
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  rectifiedImageBase64!: string | null;
 }

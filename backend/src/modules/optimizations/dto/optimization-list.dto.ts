@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { LocalizedText } from '../../../db/schema/schema.js';
 
 export class OptimizationListItemDto {
   @ApiProperty({ example: 1 })
@@ -16,9 +17,6 @@ export class OptimizationListItemDto {
   @ApiProperty({ example: 'Flowy shirt' })
   patternName!: string;
 
-  @ApiProperty({ description: 'Used fabric length in millimeters, summed over the whole group', example: 1830 })
-  minLengthMm!: number;
-
   @ApiPropertyOptional({
     description: 'Library fabric names joined with ", "; omitted when only custom dimensions were used',
     example: 'Silk, Linen',
@@ -35,8 +33,10 @@ export class OptimizationListItemDto {
   })
   memberIds!: number[];
 
-  @ApiProperty({ example: 'Bottom-Left Decreasing' })
-  algorithmName!: string;
+  @ApiProperty({
+    example: { pl: 'Szybki i prosty', en: 'Quick and Simple' },
+  })
+  algorithmName!: LocalizedText;
 }
 
 export class OptimizationListResponseDto {

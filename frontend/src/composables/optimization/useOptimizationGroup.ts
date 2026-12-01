@@ -55,17 +55,18 @@ export function useOptimizationGroup(source: ComputedRef<GroupSource>) {
     const list = items.value
     const sum = (pick: (o: OptimizationView) => number) => list.reduce((s, o) => s + pick(o), 0)
     const fabricArea = sum((o) => polygonAreaMm2(o.fabric.boundary))
+    const statsAvailable = list.length > 0 && list.every((o) => o.stats != null)
     const pct = (area: number) =>
       fabricArea > 0 ? Number(((area / fabricArea) * 100).toFixed(1)) : 0
 
-    const usable = sum((o) => o.stats.usableScrapsArea)
-    const waste = sum((o) => o.stats.wasteArea)
-    const remaining = sum((o) => o.stats.remainingFabricArea)
+    const usable = sum((o) => o.stats?.usableScrapsArea ?? 0)
+    const waste = sum((o) => o.stats?.wasteArea ?? 0)
+    const remaining = sum((o) => o.stats?.remainingFabricArea ?? 0)
 
     return {
       wasSuccessful: list.length > 0 && list.every((o) => o.wasSuccessful),
-      minLengthMm: sum((o) => o.minLengthMm),
       executionTime: sum((o) => o.executionTime),
+      statsAvailable,
       usable,
       usablePct: pct(usable),
       waste,

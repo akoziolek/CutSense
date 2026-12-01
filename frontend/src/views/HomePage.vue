@@ -11,7 +11,7 @@ import QuickAction from '@/components/home/QuickAction.vue'
 import RecentSection from '@/components/home/RecentSection.vue'
 import StatCard from '@/components/common/StatCard.vue'
 import { useAuth } from '@/stores/authStore'
-import { formatCardDate } from '@/utils/formatCardDate'
+import { formatCardDate } from '@/utils/formatData'
 import type {
   OptimizationListResponse,
 } from '@/types/optimization'
@@ -246,8 +246,8 @@ const statCards = computed<StatCardItem[]>(() => {
           :query-params="{ community: 'false' }"
           view-all-to="/patterns"
           :icon="Shirt"
-          empty-title="No patterns saved yet"
-          empty-description="Upload or scan a sewing pattern to reuse it across fabrics."
+          :empty-title="t('home.empty.patternsTitle')"
+          :empty-description="t('home.empty.patternsDescription')"
           :empty-cta-label="t('home.actions.newPattern')"
           empty-cta-to="/patterns/new"
           :get-item-to="
@@ -265,8 +265,8 @@ const statCards = computed<StatCardItem[]>(() => {
           noun="fabrics"
           view-all-to="/fabrics"
           :icon="Layers"
-          empty-title="No fabrics added yet"
-          empty-description="Add your first fabric to start running layout optimizations."
+          :empty-title="t('home.empty.fabricsTitle')"
+          :empty-description="t('home.empty.fabricsDescription')"
           :empty-cta-label="t('home.actions.newFabric')"
           empty-cta-to="/fabrics/new"
           :get-item-to="

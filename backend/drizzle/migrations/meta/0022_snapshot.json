@@ -1,6 +1,6 @@
 {
-  "id": "5d68f1ea-81c7-4d35-bcae-2610b0efe6a1",
-  "prevId": "dc49a37b-ce75-4cbc-b667-f8aa10c69eb9",
+  "id": "45bbc315-8397-44dd-bcc0-1f244566e0ee",
+  "prevId": "de57e3ae-9d45-428a-9e2e-eac92a1c04f3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -361,12 +361,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "group_id": {
-          "name": "group_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "fabric_width": {
           "name": "fabric_width",
           "type": "integer",
@@ -378,13 +372,6 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
-        },
-        "fabric_grainline": {
-          "name": "fabric_grainline",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
         },
         "custom_fabric_id": {
           "name": "custom_fabric_id",
@@ -400,12 +387,6 @@
         },
         "cutting_allowance": {
           "name": "cutting_allowance",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "min_length_mm": {
-          "name": "min_length_mm",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
@@ -539,21 +520,6 @@
             },
             {
               "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "optimization_results_group_id_idx": {
-          "name": "optimization_results_group_id_idx",
-          "columns": [
-            {
-              "expression": "group_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1276,13 +1242,13 @@
         },
         "min_fabric_length_mm": {
           "name": "min_fabric_length_mm",
-          "type": "smallint",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
         "min_fabric_width_mm": {
           "name": "min_fabric_width_mm",
-          "type": "smallint",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },

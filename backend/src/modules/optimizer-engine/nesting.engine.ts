@@ -13,6 +13,9 @@ import type {
   EnginePiece,
   EngineResult,
   OptimizerEngine,
+  EnginePosition,
+  NestingStats,
+  CalculateStatsInput,
 } from './optimizer-engine.types.js';
 
 const nesting = createRequire(import.meta.url)('@cut-sense/nesting-engine') as {
@@ -22,44 +25,54 @@ const nesting = createRequire(import.meta.url)('@cut-sense/nesting-engine') as {
     algorithmId: number,
   ): Promise<EngineResult>;
   calcMinimum(width: number, pieces: EnginePiece[]): Promise<number>;
+  calculateStatsFor(
+    fabric: EngineFabric,
+    pieces: EnginePiece[],
+    placements: EnginePosition[],
+  ): Promise<NestingStats>;
 };
 
 const TIMEOUT_MS = 60_000;
-const MAX_QUEUED = 40;
+const MAX_QUEUED = 10;
 
 @Injectable()
 export class NestingEngine implements OptimizerEngine {
   private readonly logger = new Logger(NestingEngine.name);
-  private readonly limit = pLimit(2);
+  private readonly limit = pLimit(2); // the engine is CPU-bound
 
-  async run(input: EngineInput): Promise<EngineResult> {
-    const [result] = await this.runMany([input]);
-    return result!;
+  async run({
+    fabric,
+    pieces,
+    algorithmId,
+  }: EngineInput): Promise<EngineResult> {
+    return this.runInPool(() => nesting.execute(fabric, pieces, algorithmId));
   }
 
   async runMany(inputs: EngineInput[]): Promise<EngineResult[]> {
-    this.assertCapacity(inputs.length);
-    return Promise.all(
-      inputs.map(({ fabric, pieces, algorithmId }) =>
-        this.schedule(() => nesting.execute(fabric, pieces, algorithmId)),
-      ),
-    );
+    return Promise.all(inputs.map((input) => this.run(input)));
   }
 
   async calcMinimum({ width, pieces }: CalcMinimumInput): Promise<number> {
-    this.assertCapacity(1);
-    return this.schedule(() => nesting.calcMinimum(width, pieces));
+    return this.runInPool(() => nesting.calcMinimum(width, pieces));
   }
 
-  private assertCapacity(jobs: number): void {
-    if (this.limit.pendingCount + jobs > MAX_QUEUED) {
+  async calculateStats({
+    fabric,
+    pieces,
+    placements,
+  }: CalculateStatsInput): Promise<NestingStats> {
+    return this.runInPool(() =>
+      nesting.calculateStatsFor(fabric, pieces, placements),
+    );
+  }
+
+  private async runInPool<T>(task: () => Promise<T>): Promise<T> {
+    if (this.limit.pendingCount >= MAX_QUEUED) {
       throw new ServiceUnavailableException(
         'The optimizer is busy. Try again in a moment.',
       );
     }
-  }
 
-  private schedule<T>(task: () => Promise<T>): Promise<T> {
     return this.limit(async () => {
       let timer: NodeJS.Timeout | undefined;
       try {
@@ -67,7 +80,8 @@ export class NestingEngine implements OptimizerEngine {
           task(),
           new Promise<never>((_, reject) => {
             timer = setTimeout(
-              () => reject(new ExternalServiceException('Optimizer timed out.')),
+              () =>
+                reject(new ExternalServiceException('Optimizer timed out.')),
               TIMEOUT_MS,
             );
           }),

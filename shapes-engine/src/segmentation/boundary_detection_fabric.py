@@ -11,6 +11,7 @@ from utils.process_contours import (
     _normalize_points_to_pct,
 )
 from utils.analyze_colors import _calc_weighted_lab_distance, _extract_color_stats
+from utils.aruco_calibration import calibrate_and_rectify_with_aruco, finalize_calibrated_result
 from utils.visualize_countours import visualize_and_save
 from shape_types import ShapeAnalysisResult
 
@@ -90,9 +91,11 @@ def _segment_fabric_hybrid(
 
 def analyze_fabric_shape(image_bytes: bytes) -> ShapeAnalysisResult:
     image = _decode_and_validate_image(image_bytes)
-    img_h, img_w = image.shape[:2]
+    calibration = calibrate_and_rectify_with_aruco(image)
+    analysis_image = calibration.detection_image
+    img_h, img_w = calibration.rectified_image.shape[:2]
 
-    small = _resize_image_for_analysis(image)
+    small = _resize_image_for_analysis(analysis_image)
     sh, sw = small.shape[:2]
 
     raw_mask = _segment_fabric_hybrid(small)
@@ -101,11 +104,7 @@ def analyze_fabric_shape(image_bytes: bytes) -> ShapeAnalysisResult:
     simplified_pts = _simplify_contour(largest_cnt, frame_size=(sh, sw))
     normalized_points = _normalize_points_to_pct(simplified_pts, width=sw, height=sh)
 
-    return {
-        "imageWidth": img_w,
-        "imageHeight": img_h,
-        "shapes": [normalized_points],
-    }
+    return finalize_calibrated_result(calibration, [normalized_points])
 
 
 if __name__ == "__main__":

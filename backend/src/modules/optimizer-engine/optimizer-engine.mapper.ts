@@ -3,13 +3,16 @@ import type {
   OptimizerPointDto,
 } from '../optimizations/dto/optimizer-input.dto.js';
 import type {
+  CalculateStatsInput,
   EngineFabric,
   EngineInput,
   EnginePiece,
   EnginePoint,
+  EnginePosition,
   EngineResult,
 } from './optimizer-engine.types.js';
 const pt = ({ x, y }: OptimizerPointDto): EnginePoint => ({ x, y });
+const normalizeAngle = (deg: number): number => ((deg % 360) + 360) % 360;
 
 export function toEngineInput(
   input: OptimizerInputDto,
@@ -18,8 +21,8 @@ export function toEngineInput(
   const fabric: EngineFabric =
     input.fabric.fabricId === undefined
       ? {
-          boundary: input.fabric.boundary.map(pt),
-          grainline: input.fabric.grainline ?? 0,
+          width: input.fabric.widthMm!,
+          length: input.fabric.lengthMm!,
         }
       : {
           boundary: input.fabric.boundary.map(pt),
@@ -30,10 +33,11 @@ export function toEngineInput(
 
   for (const [index, p] of input.pieces.entries()) {
     const constraints = [];
+    const rotationAngle = normalizeAngle(p.grainline + p.direction);
 
     if (p.normalCount > 0) {
       constraints.push({
-        rotationAngle: p.direction,
+        rotationAngle,
         isMirrored: false,
         requiredQuantity: p.normalCount,
         twoWay: p.twoWay,
@@ -42,7 +46,7 @@ export function toEngineInput(
 
     if (p.mirroredCount > 0) {
       constraints.push({
-        rotationAngle: p.direction,
+        rotationAngle,
         isMirrored: true,
         requiredQuantity: p.mirroredCount,
         twoWay: p.twoWay,
@@ -53,7 +57,6 @@ export function toEngineInput(
       enginePieces.push({
         id: index + 1,
         points: p.boundary.map(pt),
-        grainline: p.grainline,
         seamAllowance: input.seamAllowanceMm,
         cuttingAllowance: input.cuttingAllowanceMm,
         constraints,
@@ -68,22 +71,59 @@ export function fromEngineResult(
   r: EngineResult,
   pieces: OptimizerInputDto['pieces'],
 ): EngineResult {
-  const patternPieceIdByEngineId = new Map(
-    pieces.map((piece, index) => [index + 1, piece.patternPieceId]),
+  const pieceByEngineId = new Map(
+    pieces.map((piece, index) => [index + 1, piece]),
   );
 
   return {
     ...r,
     positions: r.positions.map((p) => {
-      const patternPieceId = patternPieceIdByEngineId.get(p.id);
-      if (patternPieceId === undefined) {
+      const piece = pieceByEngineId.get(p.id);
+      if (piece === undefined) {
         throw new Error(`Optimizer returned unknown piece ID ${p.id}`);
       }
 
       return {
         ...p,
-        id: patternPieceId,
+        id: piece.patternPieceId,
+        rotationAngle: normalizeAngle(p.rotationAngle - piece.grainline),
       };
     }),
+  };
+}
+
+export function toCalculateStatsInput(
+  input: OptimizerInputDto,
+  positions: EnginePosition[],
+): CalculateStatsInput {
+  const { fabric, pieces } = toEngineInput(input, 0); // adapter (in fact contstraints, should'nt be sent - data duplication)
+  const engineIdByPatternPieceId = new Map<number, number>();
+  const pieceByPatternPieceId = new Map(
+    input.pieces.map((piece) => [piece.patternPieceId, piece]),
+  );
+  for (const [index, piece] of input.pieces.entries()) {
+    if (piece.normalCount > 0 || piece.mirroredCount > 0) {
+      engineIdByPatternPieceId.set(piece.patternPieceId, index + 1);
+    }
+  }
+
+  const enginePlacements: EnginePosition[] = positions.map((pos) => {
+    const engineId = engineIdByPatternPieceId.get(pos.id);
+    const piece = pieceByPatternPieceId.get(pos.id);
+    if (engineId === undefined || piece === undefined) {
+      throw new Error(`Unknown patternPieceId ${pos.id} in placement`);
+    }
+
+    return {
+      ...pos,
+      id: engineId,
+      rotationAngle: normalizeAngle(pos.rotationAngle + piece.grainline),
+    };
+  });
+
+  return {
+    fabric,
+    pieces,
+    placements: enginePlacements,
   };
 }

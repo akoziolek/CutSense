@@ -2,7 +2,9 @@ export const ENGINE_ALGORITHM_IDS: Record<string, number> = {
   'Quick and Simple': 1,
   'Deep and Thorough': 2,
 };
-export const AVAILABLE_ALGORITHMS: string[] = Object.keys(ENGINE_ALGORITHM_IDS);
+export const AVAILABLE_ALGORITHM_IDS: number[] = Object.values(
+  ENGINE_ALGORITHM_IDS,
+);
 
 export const DEFAULT_SEAM_ALLOWANCE_MM = 15;
 export const DEFAULT_CUTTING_ALLOWANCE_MM = 5;

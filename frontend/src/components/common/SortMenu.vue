@@ -18,14 +18,14 @@ const model = defineModel<T>({ required: true })
       <Button
         variant="outline"
         size="sm"
-        class="gap-2 py-4 data-[state=open]:bg-brand-pink hover:text-primary font-inter"
+        class="gap-2 py-4.5 data-[state=open]:bg-brand-pink hover:text-primary font-inter"
       >
         <ArrowDownAZ class="size-4" />
         {{ $t('common.actions.sort') }}
       </Button>
     </DropdownMenuTrigger>
 
-    <DropdownMenuContent align="end" class="w-48 p-0 overflow-hidden border-2">
+    <DropdownMenuContent align="end" class="w-48 p-0 overflow-hidden border-[1.5px]">
       <DropdownMenuItem
         v-for="option in options"
         :key="option.value"

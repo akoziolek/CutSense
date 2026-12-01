@@ -7,6 +7,8 @@ import SelectableOptionCard from '@/components/common/SelectableOptionCard.vue'
 import FormFloatingActions from '@/components/forms/FormFloatingActions.vue'
 import { useOptimizationAddingStore } from '@/stores/addingOptimizationStore'
 import { useRunOptimization } from '@/composables/wizards/useOptimizationWizard'
+import { useI18n } from 'vue-i18n'
+import { localizedText } from '@/utils/localizedText'
 import { getOptimizationAlgorithmIcon } from '@/utils/optimizationAlgorithmIcon'
 
 const emit = defineEmits<{
@@ -15,6 +17,7 @@ const emit = defineEmits<{
 }>()
 
 const router = useRouter()
+const { locale } = useI18n()
 const store = useOptimizationAddingStore()
 const {
   algorithms,
@@ -72,13 +75,16 @@ const handleSubmit = async () => {
         v-for="algorithm in algorithms"
         :key="algorithm.id"
         class="h-full w-full"
-        :title="algorithm.name"
-        :description="algorithm.description"
+        :title="localizedText(algorithm.name, locale)"
+        :description="algorithm.description ? localizedText(algorithm.description, locale) : undefined"
         :selected="store.algorithmId === algorithm.id"
         @select="store.selectAlgorithm(algorithm.id)"
       >
         <template #icon>
-          <component :is="getOptimizationAlgorithmIcon(algorithm.name)" class="size-8" />
+          <component
+            :is="getOptimizationAlgorithmIcon(localizedText(algorithm.name, locale))"
+            class="size-8"
+          />
         </template>
       </SelectableOptionCard>
     </div>

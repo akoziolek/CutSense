@@ -11,6 +11,9 @@ export class ShapeEngineMapper {
       ),
       imageWidth: result.imageWidth,
       imageHeight: result.imageHeight,
+      pxPerMm: result.pxPerMm,
+      arucoDetected: result.arucoDetected,
+      rectifiedImageBase64: result.rectifiedImageBase64,
     });
   }
 }

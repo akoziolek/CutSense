@@ -83,6 +83,19 @@ const title = computed(
       t('optimizations.strategy'),
     ][step.value - 1],
 )
+
+const description = computed(() => {
+  switch (step.value) {
+    case 1:
+      return t('optimizations.fabricSourceDescription')
+    case 4:
+      return t('optimizations.elementsDescription')
+    case 5:
+      return t('optimizations.strategyDescription')
+    default:
+      return undefined
+  }
+})
 </script>
 
 <template>
@@ -94,7 +107,7 @@ const title = computed(
       </div>
 
       <template v-else>
-        <PageHeader :title="title" show-cancel @cancel="handleCancel">
+        <PageHeader :title="title" :description="description" show-cancel @cancel="handleCancel">
           <template #actions>
             <StepCounter :current-step="step" :total-steps="TOTAL_STEPS" />
           </template>

@@ -3,6 +3,7 @@ import { useElementSize } from '@vueuse/core'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { localizedText } from '@/utils/localizedText'
 import {
   Download,
   FileText,
@@ -27,7 +28,7 @@ import DetailsActions from '@/components/common/DetailsActions.vue'
 import DeleteDialogs from '@/components/common/DeleteDialogs.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
 import StatCard from '@/components/optimizations/StatCard.vue'
-import OptimizationPreview from '@/components/optimizations/OptimizationPreview.vue'
+import OptimizationPreview from '@/components/optimizations/preview/OptimizationPreview.vue'
 import SaveOptimizationModal from '@/components/optimizations/SaveOptimizationModal.vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -52,7 +53,7 @@ import type { OptimizationView } from '@/types/optimization'
 
 const route = useRoute()
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { state: auth } = useAuth()
 
 const split = (value: unknown) =>
@@ -129,13 +130,20 @@ const {
 const layouts = computed(() => items.value.map(toPreviewLayout))
 
 const formatAreaM2 = (mm2: number) => `${(mm2 / 1_000_000).toFixed(2).replace('.', ',')} m²`
-const formatLengthM = (mm: number) => `${(mm / 1000).toFixed(2).replace('.', ',')} m`
+const fabricWidthMm = (o: OptimizationView) =>
+  o.fabric.widthMm ?? o.fabric.imageWidthMm ?? 0
+const fabricLengthMm = (o: OptimizationView) =>
+  o.fabric.lengthMm ?? o.fabric.imageHeightMm ?? 0
 
 const fabricTitle = (o: OptimizationView, index: number) =>
-  `${index + 1}. ${o.fabric.name ?? `${o.fabric.widthMm / 10} × ${o.fabric.lengthMm / 10} cm`}`
+  `${index + 1}. ${o.fabric.name ?? `${fabricWidthMm(o) / 10} × ${fabricLengthMm(o) / 10} cm`}`
 
 const metaItems = (o: OptimizationView): MetaItem[] => [
-  { icon: Sparkles, label: t('optimizations.algorithm'), value: o.algorithmName },
+  {
+    icon: Sparkles,
+    label: t('optimizations.algorithm'),
+    value: localizedText(o.algorithmName, locale.value),
+  },
   {
     icon: Scissors,
     label: t('optimizations.allowances'),
@@ -342,7 +350,7 @@ watch(
                 />
                 <svg
                   v-else
-                  :viewBox="`0 0 ${Math.max(o.fabric.widthMm, 1)} ${Math.max(o.fabric.lengthMm, 1)}`"
+                  :viewBox="`0 0 ${Math.max(fabricWidthMm(o), 1)} ${Math.max(fabricLengthMm(o), 1)}`"
                   preserveAspectRatio="xMidYMid meet"
                   overflow="visible"
                   class="block size-5"
@@ -351,8 +359,8 @@ watch(
                   <rect
                     x="0"
                     y="0"
-                    :width="Math.max(o.fabric.widthMm, 1)"
-                    :height="Math.max(o.fabric.lengthMm, 1)"
+                    :width="Math.max(fabricWidthMm(o), 1)"
+                    :height="Math.max(fabricLengthMm(o), 1)"
                     class="fill-brand-violet/30 stroke-foreground"
                     stroke-width="2"
                     vector-effect="non-scaling-stroke"
@@ -368,7 +376,7 @@ watch(
                     {{ fabricTitle(o, i) }}
                   </span>
                   <span class="block truncate text-[10px] font-mono leading-tight text-muted-foreground">
-                    {{ o.fabric.widthMm }} × {{ o.fabric.lengthMm }} mm
+                    {{ fabricWidthMm(o) }} × {{ fabricLengthMm(o) }} mm
                   </span>
                 </span>
               </TabsTrigger>
@@ -445,7 +453,7 @@ watch(
                               {{ t('optimizations.customFabric') }}
                             </span>
                             <span class="text-xs text-muted-foreground">
-                              {{ o.fabric.widthMm }} × {{ o.fabric.lengthMm }} mm
+                              {{ fabricWidthMm(o) }} × {{ fabricLengthMm(o) }} mm
                             </span>
                           </div>
 
@@ -476,38 +484,43 @@ watch(
                       <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                         <StatCard label="Fabrics" :value="items.length" :icon="Layers" />
                         <StatCard
-                          label="Total fabric length used"
-                          :value="formatLengthM(totals.minLengthMm)"
-                          :icon="RulerDimensionLine"
-                        />
-                        <StatCard
                           :label="t('optimizations.remainingFabric')"
-                          :value="formatAreaM2(totals.remaining)"
-                          :subtext="`${totals.remainingPct}% ${t('optimizations.ofTotalFabric')}`"
+                          :value="totals.statsAvailable ? formatAreaM2(totals.remaining) : '—'"
+                          :subtext="
+                            totals.statsAvailable
+                              ? `${totals.remainingPct}% ${t('optimizations.ofTotalFabric')}`
+                              : undefined
+                          "
                           :icon="RulerDimensionLine"
                         />
                         <StatCard
                           :label="t('optimizations.waste')"
-                          :value="formatAreaM2(totals.waste)"
+                          :value="totals.statsAvailable ? formatAreaM2(totals.waste) : '—'"
                           :icon="Scissors"
                         >
                           <template #subtext>
-                            <span class="font-semibold text-destructive">
-                              {{ totals.wastePct }}%
-                            </span>
-                            {{ t('optimizations.ofTotalFabric') }}
+                            <template v-if="totals.statsAvailable">
+                              <span class="font-semibold text-destructive">
+                                {{ totals.wastePct }}%
+                              </span>
+                              {{ t('optimizations.ofTotalFabric') }}
+                            </template>
+                            <span v-else class="invisible" aria-hidden="true">—</span>
                           </template>
                         </StatCard>
                         <StatCard
                           :label="t('optimizations.usableScraps')"
-                          :value="formatAreaM2(totals.usable)"
+                          :value="totals.statsAvailable ? formatAreaM2(totals.usable) : '—'"
                           :icon="RotateCw"
                         >
                           <template #subtext>
-                            <span class="font-semibold text-brand-green-foreground">
-                              {{ totals.usablePct }}%
-                            </span>
-                            {{ t('optimizations.ofTotalFabric') }}
+                            <template v-if="totals.statsAvailable">
+                              <span class="font-semibold text-brand-green-foreground">
+                                {{ totals.usablePct }}%
+                              </span>
+                              {{ t('optimizations.ofTotalFabric') }}
+                            </template>
+                            <span v-else class="invisible" aria-hidden="true">—</span>
                           </template>
                         </StatCard>
                         <StatCard

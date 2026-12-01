@@ -13,7 +13,6 @@ export interface EngineConstraint {
 export interface EnginePiece {
   id: number;
   points: EnginePoint[];
-  grainline: number;
   constraints: EngineConstraint[];
   seamAllowance: number;
   cuttingAllowance: number;
@@ -51,9 +50,8 @@ export interface NestingStats {
 
 export interface EngineResult {
   wasSuccessful: boolean;
-  minLength: number;
   executionTime: number;
-  stats: NestingStats;
+  stats?: NestingStats | null;
   positions: EnginePosition[];
 }
 
@@ -67,10 +65,17 @@ export type ViewStats = Omit<
   'usableScrapCount' | 'remainingFabricLength'
 >;
 
+export interface CalculateStatsInput {
+  fabric: EngineFabric;
+  pieces: EnginePiece[];
+  placements: EnginePosition[];
+}
+
 export interface OptimizerEngine {
   run(input: EngineInput): Promise<EngineResult>;
   runMany(inputs: EngineInput[]): Promise<EngineResult[]>;
   calcMinimum(input: CalcMinimumInput): Promise<number>;
+  calculateStats(input: CalculateStatsInput): Promise<NestingStats>;
 }
 
 export const OPTIMIZER_ENGINE = Symbol('OPTIMIZER_ENGINE');

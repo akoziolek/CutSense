@@ -62,6 +62,15 @@ export const useFabricAddingStore = defineStore('addingFabric', () => {
     ])
   }
 
+  async function replaceAnalyzedFile(newFile: File) {
+    if (previewUrl.value) {
+      URL.revokeObjectURL(previewUrl.value)
+    }
+    file.value = newFile
+    previewUrl.value = URL.createObjectURL(newFile)
+    await set(STORAGE_FILE_KEY, newFile)
+  }
+
   async function updateDetails(partialDetails: Partial<FabricDetails>) {
     details.value = {
       ...details.value,
@@ -186,6 +195,7 @@ export const useFabricAddingStore = defineStore('addingFabric', () => {
     isFileLoaded,
     isShapeConfigured,
     setFile,
+    replaceAnalyzedFile,
     updateDetails,
     updateConfig,
     initFromIndexedDB,

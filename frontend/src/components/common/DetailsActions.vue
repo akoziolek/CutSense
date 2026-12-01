@@ -30,7 +30,7 @@ const emit = defineEmits<{
       <Button
         variant="ghost"
         size="icon"
-        class="h-9 w-9 border hover:bg-brand-grey! hover:text-foreground"
+        class="h-9 w-9 border-[1.5px] hover:bg-brand-grey! hover:text-foreground"
         :aria-label="$t('common.actions.actionsMenu')"
       >
         <EllipsisVertical class="w-5 h-5" />
@@ -40,7 +40,7 @@ const emit = defineEmits<{
     <DropdownMenuContent
       :align="'end'"
       :side-offset="12"
-      class="w-38 border-2 p-0 overflow-hidden"
+      class="w-38 border-1.5 p-0 overflow-hidden"
     >
       <DropdownMenuItem
         v-if="editTo"

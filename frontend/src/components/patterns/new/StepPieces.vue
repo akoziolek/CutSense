@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import { Trash2, Copy } from 'lucide-vue-next'
+import { Trash2, Copy, Info } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import PatternPiecePreview from '@/components/patterns/PatternPiecePreview.vue'
 import SidebarThreadDirection from '@/components/spatial/sidebar/SidebarThreadDirection.vue'
 import FormFloatingActions from '@/components/forms/FormFloatingActions.vue'
@@ -56,10 +57,14 @@ const updateQuantity = (pieceId: string, field: 'normal' | 'mirrored', rawVal: s
           :shape-index="getPieceShapeIndex(piece.photoIndex, piece.shapeId)"
           :rotation="getPhotoRotation(piece.photoIndex)"
           :all-shapes="patternStore.photoConfigs[piece.photoIndex]?.shapes"
+          :image-width-mm="patternStore.photoConfigs[piece.photoIndex]?.imageWidth"
+          :image-height-mm="patternStore.photoConfigs[piece.photoIndex]?.imageHeight"
         />
 
         <div class="w-full flex-1 min-w-0 flex flex-col justify-between py-0.5">
-          <div class="flex items-center justify-between gap-4 border-b border-border/60 dark:border-muted pb-2 mb-4">
+          <div
+            class="flex items-center justify-between gap-4 border-b border-border/60 dark:border-muted pb-2 mb-4"
+          >
             <h2
               class="font-inter text-xl font-bold tracking-tight text-foreground select-none truncate"
             >
@@ -86,6 +91,27 @@ const updateQuantity = (pieceId: string, field: 'normal' | 'mirrored', rawVal: s
                 <h3 class="text-xs font-bold font-inter text-foreground uppercase tracking-wider">
                   {{ $t('patterns.numberOfPieces') }}
                 </h3>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger as-child>
+                      <button
+                        type="button"
+                        class="cursor-help text-muted-foreground transition-colors hover:text-foreground focus:outline-hidden"
+                      >
+                        <Info class="h-3.5 w-3.5" />
+                        <span class="sr-only">{{ $t('patterns.numberOfPieces') }}</span>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent
+                      side="bottom"
+                      align="start"
+                      :side-offset="8"
+                      class="max-w-[240px] text-pretty text-xs text-popover-foreground bg-popover/95 border border-border p-3 rounded-xl"
+                    >
+                      {{ $t('patterns.numberOfPiecesInfo') }}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
 
               <div class="flex items-center gap-3 sm:gap-4 text-xs pt-0.5">
@@ -168,7 +194,9 @@ const updateQuantity = (pieceId: string, field: 'normal' | 'mirrored', rawVal: s
       v-else
       class="rounded-xl border border-dashed border-border p-8 text-left text-xs text-muted-foreground bg-card/40 space-y-1"
     >
-      <p class="font-inter font-semibold text-sm text-foreground">{{ $t('patterns.noPiecesDetected') }}</p>
+      <p class="font-inter font-semibold text-sm text-foreground">
+        {{ $t('patterns.noPiecesDetected') }}
+      </p>
       <p>{{ $t('patterns.piecesHelp') }}</p>
     </div>
 

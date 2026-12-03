@@ -37,6 +37,7 @@ import type { SortOption } from '@/types/common'
 import { usePagedList } from '@/composables/lists/usePagedList'
 import { useSelection } from '@/composables/lists/useSelection'
 import { formatCardDate } from '@/utils/formatData'
+import { localizedText } from '@/utils/localizedText'
 import {
   countActiveFilters,
   emptyFilters,
@@ -52,7 +53,18 @@ import type {
   OptimizationSortField,
 } from '@/types/optimization'
 import { useOptimizations } from '@/composables/lists/useOptimizations'
-import { localizedText } from '@/utils/localizedText'
+import { optimizationRoute } from '@/utils/optimizationRoute'
+
+const props = withDefaults(
+  defineProps<{
+    showToolbar?: boolean
+    compact?: boolean
+  }>(),
+  {
+    showToolbar: true,
+    compact: false,
+  },
+)
 
 const emit = defineEmits<{
   (e: 'loaded', total: number): void
@@ -63,10 +75,10 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const handleRowClick = (id: number) => {
+const handleRowClick = (item: OptimizationListItem) => {
   if (selectionMode.value) return
   if (window.getSelection()?.toString()) return
-  router.push({ name: 'OptimizationDetails', params: { id } })
+  router.push(optimizationRoute(item))
 }
 
 const PAGE_SIZE = 12
@@ -139,10 +151,34 @@ const sectionTitle = (label: string, count: number) =>
 const toggleId = (ids: number[], id: number) =>
   ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
 
+// ---------- fabric labels ----------
+const formatFabrics = (item: OptimizationListItem): string => {
+  const customLabel = t('optimizations.customFabric')
+  const parts = item.fabricName?.trim()
+    ? item.fabricName
+        .split(',')
+        .map((name) => name.trim())
+        .map((name) => (!name || name === 'null' ? customLabel : name))
+    : []
+
+  const total = Math.max(item.fabricCount ?? 0, parts.length, 1)
+  while (parts.length < total) {
+    parts.push(customLabel)
+  }
+
+  return parts.join(', ')
+}
+
 // ---------- selection (right click / long press) ----------
 const contentRef = ref<HTMLElement | null>(null)
 const { selectionMode, selectedIds, isSelected, toggleSelect, selectFromGesture, stopSelecting } =
   useSelection(contentRef)
+
+const onContextMenu = (event: MouseEvent, id: number) => {
+  if (props.compact) return
+  event.preventDefault()
+  selectFromGesture(id)
+}
 
 const showTrash = computed(() => (data.value?.total ?? 0) > 0)
 const onBulkDeleted = () => {
@@ -222,6 +258,7 @@ const handleRename = async (name: string) => {
 <template>
   <div ref="contentRef" class="space-y-6">
     <ListToolbar
+      v-if="props.showToolbar"
       v-model:search="searchInput"
       v-model:sort="sortModel"
       :placeholder="t('optimizations.list.search')"
@@ -332,25 +369,32 @@ const handleRename = async (name: string) => {
         <Table>
           <TableHeader class="bg-brand-green">
             <TableRow class="hover:bg-transparent">
-              <TableHead v-for="col in COLUMNS" :key="col.field" class="first:pl-4 sm:first:pl-6">
-                <button
-                  type="button"
-                  class="inline-flex cursor-pointer items-center gap-1 font-bold font-inter text-foreground"
-                  :aria-label="t('optimizations.list.sortBy', { label: t(col.labelKey) })"
-                  @click="toggleSort(col.field)"
-                >
-                  {{ t(col.labelKey) }}
-                  <template v-if="activeField === col.field">
-                    <ArrowDown v-if="activeDir === 'desc'" class="size-3.5" />
-                    <ArrowUp v-else class="size-3.5" />
-                  </template>
-                  <ArrowUpDown v-else class="size-3.5 opacity-60" />
-                </button>
-              </TableHead>
-              <TableHead class="pr-4 sm:pr-6 font-bold font-inter text-foreground">
-                <span class="inline-flex items-center">
-                  {{ t('optimizations.list.actions') }}
-                </span>
+              <template v-if="props.compact">
+                <TableHead>{{ t('optimizations.list.name') }}</TableHead>
+                <TableHead class="text-right">{{ t('optimizations.list.date') }}</TableHead>
+              </template>
+              <template v-else>
+                <TableHead v-for="col in COLUMNS" :key="col.field">
+                  <button
+                    type="button"
+                    class="inline-flex cursor-pointer items-center gap-1 font-bold font-inter text-foreground"
+                    :aria-label="t('optimizations.list.sortBy', { label: t(col.labelKey) })"
+                    @click="toggleSort(col.field)"
+                  >
+                    {{ t(col.labelKey) }}
+                    <template v-if="activeField === col.field">
+                      <ArrowDown v-if="activeDir === 'desc'" class="size-3.5" />
+                      <ArrowUp v-else class="size-3.5" />
+                    </template>
+                    <ArrowUpDown v-else class="size-3.5 opacity-60" />
+                  </button>
+                </TableHead>
+              </template>
+              <TableHead
+                v-if="!props.compact"
+                class="text-center font-bold font-inter text-foreground"
+              >
+                {{ t('optimizations.list.actions') }}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -362,20 +406,28 @@ const handleRename = async (name: string) => {
               :selectable="selectionMode"
               :selected="isSelected(item.id)"
               class="cursor-pointer"
-              @click="handleRowClick(item.id)"
+              @click="handleRowClick(item)"
               @toggle-select="toggleSelect(item.id)"
               @long-press="selectFromGesture(item.id)"
-              @contextmenu.prevent="selectFromGesture(item.id)"
+              @contextmenu="onContextMenu($event, item.id)"
             >
-              <TableCell class="pl-4 sm:pl-6 font-medium">
-                {{ item.name }}
+              <TableCell class="font-medium">
+                <RouterLink :to="optimizationRoute(item)" class="hover:underline">
+                  {{ item.name }}
+                </RouterLink>
               </TableCell>
-              <TableCell>{{ formatCardDate(item.createdAt) }}</TableCell>
-              <TableCell>{{ item.patternName }}</TableCell>
-              <TableCell>{{ item.fabricName ?? t('optimizations.customDimensions') }}</TableCell>
-              <TableCell>{{ localizedText(item.algorithmName, locale) }}</TableCell>
-              <TableCell class="pr-4 sm:pr-6">
-                <div class="-ml-2 flex items-center gap-1" @click.stop @pointerdown.stop>
+              <TableCell :class="{ 'text-right': props.compact }">
+                {{ formatCardDate(item.createdAt) }}
+              </TableCell>
+              <template v-if="!props.compact">
+                <TableCell>{{ item.patternName }}</TableCell>
+                <TableCell class="max-w-64 whitespace-normal">
+                  {{ formatFabrics(item) }}
+                </TableCell>
+                <TableCell>{{ item.algorithmName }}</TableCell>
+              </template>
+              <TableCell v-if="!props.compact">
+                <div class="flex items-center justify-center gap-1">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -432,6 +484,7 @@ const handleRename = async (name: string) => {
     </ResourceList>
 
     <DeleteDialogs
+      v-if="!props.compact"
       :confirm-open="confirmOpen"
       :success-open="successOpen"
       :is-deleting="isDeleting"
@@ -450,6 +503,7 @@ const handleRename = async (name: string) => {
     />
 
     <BulkDeleteControls
+      v-if="!props.compact"
       base-path="/optimizations"
       noun="optimization"
       :ids="selectedIds"
@@ -461,6 +515,7 @@ const handleRename = async (name: string) => {
     />
 
     <SaveOptimizationModal
+      v-if="!props.compact"
       v-model:open="editOpen"
       :initial-name="editTarget?.name"
       :loading="isRenaming"

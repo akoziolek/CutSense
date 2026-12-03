@@ -14,8 +14,6 @@ export interface OptimizationFilters extends BaseFilters {
   algorithmIds: number[]
 }
 
-export type FabricSource = 'custom' | 'library'
-
 export type SelectedItem = NamedItem
 
 export interface OptimizationAlgorithm {
@@ -54,12 +52,28 @@ export interface OptimizationPieceConfig {
   twoWay: boolean
 }
 
+export type PoolFabric =
+  | {
+      key: string
+      source: 'custom'
+      widthCm: string
+      heightCm: string
+      grainline: number
+    }
+  | { key: string; source: 'library'; fabricId: number; name: string }
+
+export interface WizardPieceConfig extends OptimizationPieceConfig {
+  fabricKey: string | null
+}
+
+// one request body per fabric
 export interface CreateOptimizationPayload {
   patternId: number
   algorithmId: number
   fabricId?: number
   fabricWidthMm?: number
   fabricLengthMm?: number
+  fabricGrainline?: number
   seamAllowanceMm: number
   cuttingAllowanceMm: number
   pieces: Omit<OptimizationPieceConfig, 'key'>[]
@@ -105,12 +119,12 @@ export interface OptimizationView {
   fabric: {
     fabricId?: number
     name?: string
+    pictureUrl?: string
     createdAt?: string
     widthMm?: number
     lengthMm?: number
     grainline: number
     boundary: OptimizerPoint[]
-    pictureUrl?: string
     imageWidthMm?: number
     imageHeightMm?: number
   }
@@ -133,7 +147,10 @@ export interface OptimizationListItem extends NamedItem {
   patternId: number
   patternName: string
   fabricName?: string
-  algorithmName: LocalizedText
+  fabricCount: number
+  memberIds: number[]
+  algorithmName: string
+  minLengthMm: number
 }
 
 export type OptimizationListResponse = PaginatedResponse<OptimizationListItem>

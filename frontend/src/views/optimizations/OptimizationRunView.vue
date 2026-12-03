@@ -260,15 +260,17 @@ watch(
   <GridLayout>
     <div class="mx-auto w-full max-w-screen-2xl space-y-4 px-4 py-6 sm:px-12 sm:py-10 lg:px-14">
       <PageHeader
-        :title="
-          optimization
-            ? (optimization.name ?? t('optimizations.resultsTitle'))
-            : isFetching
-              ? ''
-              : t('optimizations.details')
-        "
         :show-back="false"
       >
+        <span class="[word-spacing:0.15em]">
+          {{
+            optimization
+              ? (optimization.name ?? t('optimizations.resultsTitle'))
+              : isFetching
+                ? ''
+                : t('optimizations.details')
+          }}
+        </span>
         <template #actions>
           <div
             v-if="optimization && optimization.wasSuccessful"

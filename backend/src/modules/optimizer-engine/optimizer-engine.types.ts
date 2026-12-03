@@ -73,6 +73,7 @@ export interface CalculateStatsInput {
 
 export interface OptimizerEngine {
   run(input: EngineInput): Promise<EngineResult>;
+  runMany(inputs: EngineInput[]): Promise<EngineResult[]>;
   calcMinimum(input: CalcMinimumInput): Promise<number>;
   calculateStats(input: CalculateStatsInput): Promise<NestingStats>;
 }

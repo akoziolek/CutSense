@@ -48,6 +48,10 @@ export class NestingEngine implements OptimizerEngine {
     return this.runInPool(() => nesting.execute(fabric, pieces, algorithmId));
   }
 
+  async runMany(inputs: EngineInput[]): Promise<EngineResult[]> {
+    return Promise.all(inputs.map((input) => this.run(input)));
+  }
+
   async calcMinimum({ width, pieces }: CalcMinimumInput): Promise<number> {
     return this.runInPool(() => nesting.calcMinimum(width, pieces));
   }

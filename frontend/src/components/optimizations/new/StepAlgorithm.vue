@@ -1,16 +1,15 @@
 <script setup lang="ts">
-import { onMounted, type Component } from 'vue'
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowDownWideNarrow, RotateCw, Sparkles } from 'lucide-vue-next'
 import { Skeleton } from '@/components/ui/skeleton'
 import ErrorState from '@/components/common/ErrorState.vue'
 import SelectableOptionCard from '@/components/common/SelectableOptionCard.vue'
 import FormFloatingActions from '@/components/forms/FormFloatingActions.vue'
-import type { OptimizationAlgorithm } from '@/types/optimization'
 import { useOptimizationAddingStore } from '@/stores/addingOptimizationStore'
 import { useRunOptimization } from '@/composables/wizards/useOptimizationWizard'
 import { useI18n } from 'vue-i18n'
 import { localizedText } from '@/utils/localizedText'
+import { getOptimizationAlgorithmIcon } from '@/utils/optimizationAlgorithmIcon'
 
 const emit = defineEmits<{
   (e: 'next'): void
@@ -30,19 +29,17 @@ const {
   runOptimization,
 } = useRunOptimization()
 
-const getAlgorithmIcon = (algorithm: OptimizationAlgorithm): Component => {
-  if (algorithm.id === 1) return ArrowDownWideNarrow
-  if (algorithm.id === 2) return RotateCw
-  return Sparkles
-}
-
 onMounted(load)
 
 const handleSubmit = async () => {
-  const runId = await runOptimization()
-  if (runId !== null) {
-    await router.push({ name: 'OptimizationRun', params: { runId } })
-  }
+  const runIds = await runOptimization()
+  if (!runIds?.length) return
+
+  await router.push(
+    runIds.length === 1
+      ? { name: 'OptimizationRun', params: { runId: runIds[0] } }
+      : { name: 'OptimizationGroup', query: { runs: runIds.join(',') } },
+  )
 }
 </script>
 
@@ -84,7 +81,10 @@ const handleSubmit = async () => {
         @select="store.selectAlgorithm(algorithm.id)"
       >
         <template #icon>
-          <component :is="getAlgorithmIcon(algorithm)" class="size-8" />
+          <component
+            :is="getOptimizationAlgorithmIcon(localizedText(algorithm.name, locale))"
+            class="size-8"
+          />
         </template>
       </SelectableOptionCard>
     </div>

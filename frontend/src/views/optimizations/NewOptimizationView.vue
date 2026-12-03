@@ -1,27 +1,34 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import GridLayout from '@/components/layouts/GridLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import StepCounter from '@/components/forms/StepCounter.vue'
 import DiscardChangesModal from '@/components/forms/DiscardChangesModal.vue'
-import StepFabricSource from '@/components/optimizations/new/StepFabricSource.vue'
-import StepCustomDimensions from '@/components/optimizations/new/StepCustomDimensions.vue'
-import StepFabricLibrary from '@/components/optimizations/new/StepFabricLibrary.vue'
 import StepPatternLibrary from '@/components/optimizations/new/StepPatternLibrary.vue'
-import StepAlgorithm from '@/components/optimizations/new/StepAlgorithm.vue'
 import StepElements from '@/components/optimizations/new/StepElements.vue'
+import StepFabrics from '@/components/optimizations/new/StepFabrics.vue'
+import StepAlgorithm from '@/components/optimizations/new/StepAlgorithm.vue'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useOptimizationAddingStore } from '@/stores/addingOptimizationStore'
 import { useUnsavedChangesGuard } from '@/composables/forms/useUnsavedChangesGuard'
 import { provideWizardNav } from '@/composables/forms/useWizardNav'
 
-const TOTAL_STEPS = 5
+const TOTAL_STEPS = 4
 
 const route = useRoute()
 const router = useRouter()
 const store = useOptimizationAddingStore()
 const { t } = useI18n()
+const isInitializing = ref(true)
+
+onMounted(async () => {
+  if (!store.isHydrated) {
+    await store.initFromIndexedDB()
+  }
+  isInitializing.value = false
+})
 
 const { isCancelModalOpen, handleCancel, confirmExit } = useUnsavedChangesGuard({
   isDirty: computed(() => store.isDirty),
@@ -30,13 +37,13 @@ const { isCancelModalOpen, handleCancel, confirmExit } = useUnsavedChangesGuard(
 })
 
 const maxStep = computed(() => {
-  if (!store.fabricSource) return 1
-  if (!store.isFabricConfigured) return 2
-  if (!store.pattern) return 3
-  return store.canSubmit ? 5 : 4
+  if (!store.pattern) return 1
+  if (!store.elementsValid) return 2
+  return store.piecesAssigned ? 4 : 3
 })
 
 const validStep = computed(() => {
+  if (isInitializing.value) return 1
   const requested = Number(route.query.step) || 1
   return Math.min(Math.max(requested, 1), maxStep.value)
 })
@@ -56,8 +63,9 @@ provideWizardNav({
 })
 
 watch(
-  [() => route.query.step, validStep],
+  [() => route.query.step, validStep, isInitializing],
   () => {
+    if (isInitializing.value) return
     const requested = Number(route.query.step) || 1
     if (requested !== validStep.value) {
       void router.replace({ query: { step: validStep.value > 1 ? validStep.value : undefined } })
@@ -66,22 +74,15 @@ watch(
   { immediate: true },
 )
 
-const title = computed(() => {
-  switch (step.value) {
-    case 1:
-      return t('optimizations.fabricSource')
-    case 2:
-      return store.fabricSource === 'custom'
-        ? t('optimizations.customDimensions')
-        : t('optimizations.fabricLibrary')
-    case 3:
-      return t('optimizations.patternLibrary')
-    case 4:
-      return t('optimizations.elements')
-    default:
-      return t('optimizations.strategy')
-  }
-})
+const title = computed(
+  () =>
+    [
+      t('optimizations.patternLibrary'),
+      t('optimizations.elements'),
+      t('common.navigation.fabrics'),
+      t('optimizations.strategy'),
+    ][step.value - 1],
+)
 
 const description = computed(() => {
   switch (step.value) {
@@ -100,27 +101,23 @@ const description = computed(() => {
 <template>
   <GridLayout>
     <div class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-6">
-      <PageHeader :title="title" :description="description" show-cancel @cancel="handleCancel">
-        <template #actions>
-          <StepCounter :current-step="step" :total-steps="TOTAL_STEPS" />
-        </template>
-      </PageHeader>
+      <div v-if="isInitializing" class="space-y-4">
+        <Skeleton class="h-10 w-64" />
+        <Skeleton class="h-96 w-full rounded-2xl" />
+      </div>
 
-      <StepFabricSource v-if="step === 1" @next="step = 2" @cancel="handleCancel" />
+      <template v-else>
+        <PageHeader :title="title" :description="description" show-cancel @cancel="handleCancel">
+          <template #actions>
+            <StepCounter :current-step="step" :total-steps="TOTAL_STEPS" />
+          </template>
+        </PageHeader>
 
-      <template v-else-if="step === 2">
-        <!-- TODO input in M? -->
-        <StepCustomDimensions
-          v-if="store.fabricSource === 'custom'"
-          @next="step = 3"
-          @cancel="handleCancel"
-        />
-        <StepFabricLibrary v-else @next="step = 3" @cancel="handleCancel" />
+        <StepPatternLibrary v-if="step === 1" @next="step = 2" @cancel="handleCancel" />
+        <StepElements v-else-if="step === 2" @next="step = 3" @cancel="handleCancel" />
+        <StepFabrics v-else-if="step === 3" @next="step = 4" @cancel="handleCancel" />
+        <StepAlgorithm v-else @cancel="handleCancel" />
       </template>
-
-      <StepPatternLibrary v-else-if="step === 3" @next="step = 4" @cancel="handleCancel" />
-      <StepElements v-else-if="step === 4" @next="step = 5" @cancel="handleCancel" />
-      <StepAlgorithm v-else @cancel="handleCancel" />
     </div>
 
     <DiscardChangesModal v-model:open="isCancelModalOpen" @confirm="confirmExit" />

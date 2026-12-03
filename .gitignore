@@ -14,5 +14,6 @@ terraform/*.tfvars
 shapes-engine/sample-images/
 
 *.pt
+!shapes-engine/weights/best.pt
 
 backend/src/seed/assets/*

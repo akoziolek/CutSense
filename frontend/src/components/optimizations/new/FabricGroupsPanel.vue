@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { MousePointerClick, Plus, Ruler, Shirt, Trash2 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { fabricLabel, useOptimizationAddingStore } from '@/stores/addingOptimizationStore'
@@ -9,13 +10,14 @@ const emit = defineEmits<{
   (e: 'add-fabric'): void
 }>()
 const store = useOptimizationAddingStore()
+const { t } = useI18n()
 </script>
 
 <template>
   <div class="w-full shrink-0 space-y-3 rounded-md border border-muted bg-card p-4 shadow-xs lg:w-[17.5rem]">
     <div class="flex items-center justify-between gap-2">
       <h3 class="text-xs font-bold font-inter uppercase tracking-wider text-foreground">
-        Fabrics in this run ({{ store.fabricPool.length }})
+        {{ t('optimizations.fabricsInRunCount', { count: store.fabricPool.length }) }}
       </h3>
       <Button
         type="button"
@@ -23,8 +25,8 @@ const store = useOptimizationAddingStore()
         variant="outline"
         class="size-8 shrink-0"
         :disabled="!canAddFabric"
-        aria-label="Add fabric"
-        title="Add fabric"
+        :aria-label="t('optimizations.addFabric')"
+        :title="t('optimizations.addFabric')"
         @click="emit('add-fabric')"
       >
         <Plus class="size-4" />
@@ -32,7 +34,7 @@ const store = useOptimizationAddingStore()
     </div>
 
     <p v-if="!store.fabricPool.length" class="text-xs text-muted-foreground">
-      Select pieces, then use + to choose a fabric for them.
+      {{ t('optimizations.fabricGroupEmptyDescription') }}
     </p>
 
     <ul v-else class="space-y-2">
@@ -47,19 +49,23 @@ const store = useOptimizationAddingStore()
               <Shirt
                 v-if="f.source === 'library'"
                 class="size-3.5 shrink-0 text-muted-foreground"
-                aria-label="Library fabric"
-                title="Library"
+                :aria-label="t('optimizations.libraryFabric')"
+                :title="t('optimizations.libraryFabric')"
               />
               <Ruler
                 v-else
                 class="size-3.5 shrink-0 text-muted-foreground"
-                aria-label="Custom fabric"
-                title="Custom"
+                :aria-label="t('optimizations.customFabric')"
+                :title="t('optimizations.customFabric')"
               />
               <p class="truncate font-semibold">{{ fabricLabel(f) }}</p>
             </div>
             <p class="mt-0.5 text-muted-foreground">
-              {{ store.piecesPerFabric.get(f.key)?.length ?? 0 }} pieces
+              {{
+                t('optimizations.fabricPieceCount', {
+                  count: store.piecesPerFabric.get(f.key)?.length ?? 0,
+                })
+              }}
             </p>
           </div>
 
@@ -68,11 +74,11 @@ const store = useOptimizationAddingStore()
             size="icon"
             variant="ghost"
             class="h-7 w-7 shrink-0 rounded-lg transition-colors cursor-pointer text-destructive! bg-destructive/15! hover:bg-destructive/20! hover:text-destructive!"
-            title="Unassign all pieces from this fabric"
+            :title="t('optimizations.unassignFabricPieces')"
             @click="store.assignPieces(store.piecesPerFabric.get(f.key) ?? [], null)"
           >
             <Trash2 class="h-4 w-4" />
-            <span class="sr-only">Unassign</span>
+            <span class="sr-only">{{ t('optimizations.unassign') }}</span>
           </Button>
         </div>
 
@@ -83,7 +89,8 @@ const store = useOptimizationAddingStore()
           class="h-7 w-full gap-1 text-xs bg-muted/30 text-foreground/80 hover:bg-muted/60 hover:text-foreground cursor-pointer"
           @click="emit('select-group', store.piecesPerFabric.get(f.key) ?? [])"
         >
-          <MousePointerClick class="h-3.5 w-3.5" /> Select pieces
+          <MousePointerClick class="h-3.5 w-3.5" />
+          {{ t('optimizations.selectPieces') }}
         </Button>
       </li>
     </ul>

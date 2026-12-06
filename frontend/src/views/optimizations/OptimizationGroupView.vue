@@ -86,7 +86,7 @@ const {
 } = useOptimizationGroup(source)
 
 const activeTab = ref('0')
-const isFabricSidebarCollapsed = ref(false)
+const isFabricSidebarCollapsed = ref(true)
 const placementPreviewRef = ref<HTMLElement | null>(null)
 const { height: placementPreviewHeight } = useElementSize(placementPreviewRef, {
   width: 0,
@@ -242,7 +242,7 @@ watch(
             <template v-if="items.length && totals.wasSuccessful && !isSavedGroup && !allSaved">
               <Button
                 v-if="auth.user"
-                class="h-9 cursor-pointer gap-2 rounded-lg border-2 border-foreground bg-brand-pink/50 px-4 font-medium text-foreground shadow-2xs hover:bg-brand-pink/80"
+                class="h-9 cursor-pointer gap-2 rounded-lg border-[1.5] border-foreground bg-brand-pink/50 px-4 font-medium text-foreground shadow-2xs hover:bg-brand-pink/80"
                 @click="isSaveOpen = true"
               >
                 <Save class="h-4.5 w-4.5" />

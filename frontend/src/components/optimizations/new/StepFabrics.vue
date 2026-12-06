@@ -128,8 +128,8 @@ const assign = (fabricKey: string) => {
 const size = reactive({ width: '', height: '' })
 const customGrainline = ref(0)
 const sizeFields = [
-  { id: 'fabric-height', label: 'Height', key: 'height', placeholder: 'e.g. 290' },
-  { id: 'fabric-width', label: 'Width', key: 'width', placeholder: 'e.g. 145' },
+  { id: 'fabric-height', labelKey: 'optimizations.height', key: 'height', placeholderKey: 'optimizations.heightPlaceholder' },
+  { id: 'fabric-width', labelKey: 'optimizations.width', key: 'width', placeholderKey: 'optimizations.widthPlaceholder' },
 ] as const
 
 const sizeInvalid = computed(
@@ -190,8 +190,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
 <template>
   <div class="space-y-6 pb-24">
     <p class="text-sm text-muted-foreground">
-      Select the pieces that will be cut from the same fabric, then choose that fabric. Repeat for
-      the remaining pieces. Each fabric gets its own layout.
+      {{ t('optimizations.fabricSelectionDescription') }}
     </p>
 
     <section
@@ -199,9 +198,14 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
     >
       <div class="flex flex-wrap items-center justify-between gap-2 lg:col-start-1 lg:row-start-1">
         <h2 class="text-base font-bold font-inter">
-          Select pieces
+          {{ t('optimizations.selectPieces') }}
           <span class="ml-2 text-xs font-normal text-muted-foreground">
-            {{ selected.length }} selected · {{ unassignedCount }} without fabric
+            {{
+              t('optimizations.selectedAndUnassigned', {
+                selected: selected.length,
+                unassigned: unassignedCount,
+              })
+            }}
           </span>
         </h2>
 
@@ -213,7 +217,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
             class="h-7 px-2.5 text-xs bg-muted/35 text-foreground/80 hover:bg-muted/60 hover:text-foreground cursor-pointer"
             @click="selectAll"
           >
-            Select all
+            {{ t('optimizations.selectAll') }}
           </Button>
           <Button
             type="button"
@@ -223,7 +227,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
             :disabled="!unassignedCount"
             @click="selectUnassigned"
           >
-            Select unassigned
+            {{ t('optimizations.selectUnassigned') }}
           </Button>
           <Button
             type="button"
@@ -233,7 +237,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
             :disabled="!hasSelection"
             @click="clearSelection"
           >
-            Clear
+            {{ t('common.actions.clear') }}
           </Button>
         </div>
       </div>
@@ -283,20 +287,32 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
       >
         <DialogHeader>
           <DialogTitle>
-            <template v-if="fabricDialogView === 'source'">Add fabric</template>
-            <template v-else-if="fabricDialogView === 'custom'">
-              Custom dimensions for {{ selected.length }} selected piece(s)
+            <template v-if="fabricDialogView === 'source'">
+              {{ t('optimizations.addFabric') }}
             </template>
-            <template v-else>Choose fabric for {{ selected.length }} selected piece(s)</template>
+            <template v-else-if="fabricDialogView === 'custom'">
+              {{
+                t('optimizations.customDimensionsForPieces', {
+                  count: selected.length,
+                })
+              }}
+            </template>
+            <template v-else>
+              {{
+                t('optimizations.chooseFabricForPieces', {
+                  count: selected.length,
+                })
+              }}
+            </template>
           </DialogTitle>
           <DialogDescription v-if="fabricDialogView === 'source'">
-            Choose a custom fabric size or select a fabric from your library.
+            {{ t('optimizations.addFabricDescription') }}
           </DialogDescription>
           <DialogDescription v-else-if="fabricDialogView === 'custom'">
-            Every custom size you add is a separate sheet with its own layout.
+            {{ t('optimizations.customFabricDescription') }}
           </DialogDescription>
           <DialogDescription v-else>
-            Select a fabric from your library to assign it to the selected pieces.
+            {{ t('optimizations.chooseLibraryFabricDescription') }}
           </DialogDescription>
         </DialogHeader>
 
@@ -315,7 +331,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
               </span>
             </div>
             <p class="whitespace-normal break-words text-xs font-medium text-muted-foreground">
-              Enter the width and height of a custom fabric.
+              {{ t('optimizations.enterCustomFabricDescription') }}
             </p>
           </button>
           <button
@@ -333,7 +349,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
               </span>
             </div>
             <p class="whitespace-normal break-words text-xs font-medium text-muted-foreground">
-              Choose an existing fabric from your library.
+              {{ t('optimizations.chooseExistingLibraryFabric') }}
             </p>
           </button>
         </div>
@@ -346,7 +362,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
             <div class="space-y-3">
               <div v-for="field in sizeFields" :key="field.id" class="space-y-1">
                 <Label :for="field.id" class="text-xs font-medium text-muted-foreground">
-                  {{ field.label }}
+                  {{ t(field.labelKey) }}
                 </Label>
                 <div class="relative">
                   <Input
@@ -355,7 +371,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
                     step="0.1"
                     :min="MIN_FABRIC_SIDE_CM"
                     :max="MAX_FABRIC_SIDE_CM"
-                    :placeholder="field.placeholder"
+                    :placeholder="t(field.placeholderKey)"
                     :model-value="size[field.key]"
                     class="h-9 pr-10 text-sm"
                     @update:model-value="
@@ -365,7 +381,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
                   />
                   <span
                     class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
-                    >cm</span
+                    >{{ t('optimizations.centimeters') }}</span
                   >
                 </div>
               </div>
@@ -423,9 +439,11 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
               class="border-black"
               @click="fabricDialogView = 'source'"
             >
-              Back
+              {{ t('common.actions.back') }}
             </Button>
-            <Button type="button" :disabled="!canAddCustom" @click="assignCustom"> OK </Button>
+            <Button type="button" :disabled="!canAddCustom" @click="assignCustom">
+              {{ t('optimizations.ok') }}
+            </Button>
           </div>
         </div>
 
@@ -446,10 +464,10 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
               class="border-black"
               @click="fabricDialogView = 'source'"
             >
-              Back
+              {{ t('common.actions.back') }}
             </Button>
             <Button type="button" :disabled="!libraryPick || !hasSelection" @click="assignLibrary">
-              OK
+              {{ t('optimizations.ok') }}
             </Button>
           </div>
         </div>

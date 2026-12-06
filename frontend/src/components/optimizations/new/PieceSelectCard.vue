@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -23,6 +24,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ (e: 'toggle'): void }>()
+const { t } = useI18n()
 
 const shape = computed(() => {
   const pts = props.points
@@ -96,7 +98,9 @@ const shape = computed(() => {
       <div class="space-y-1">
         <p class="truncate text-xs font-bold font-inter">{{ label }}</p>
         <p class="text-xs text-muted-foreground">
-          {{ normalCount }} normal · {{ mirroredCount }} mirrored
+          {{ t('optimizations.pieceNormalCount', { count: normalCount }) }}
+          ·
+          {{ t('optimizations.pieceMirroredCount', { count: mirroredCount }) }}
         </p>
         <Badge
           v-if="fabricLabel"
@@ -111,7 +115,7 @@ const shape = computed(() => {
           variant="outline"
           class="rounded-lg text-xs sm:text-sm font-semibold border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive"
         >
-          No fabric
+          {{ t('optimizations.noFabric') }}
         </Badge>
       </div>
     </Card>

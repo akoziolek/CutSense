@@ -76,8 +76,12 @@ const selectedTagNames = ref<string[]>(
 )
 
 const addTagAliases = (map: Map<string, NameTag>, tag: NameTag) => {
-  map.set(tag.name.pl.toLowerCase(), tag)
-  map.set(tag.name.en.toLowerCase(), tag)
+  if (typeof tag.name?.pl === 'string' && tag.name.pl) {
+    map.set(tag.name.pl.toLowerCase(), tag)
+  }
+  if (typeof tag.name?.en === 'string' && tag.name.en) {
+    map.set(tag.name.en.toLowerCase(), tag)
+  }
 }
 
 const knownTagsMap = computed(() => {
@@ -103,10 +107,12 @@ const knownTagsMap = computed(() => {
 const selectedTags = computed<NameTag[]>(() => {
   return selectedTagNames.value.map((name) => {
     const lower = name.toLowerCase()
-    return knownTagsMap.value.get(lower) || {
-      id: -1,
-      name: { pl: name, en: name },
-    }
+    return (
+      knownTagsMap.value.get(lower) || {
+        id: -1,
+        name: { pl: name, en: name },
+      }
+    )
   })
 })
 
@@ -126,12 +132,12 @@ const handleEnterKey = () => {
   const trimmed = searchTerm.value.trim()
   if (!trimmed) return
 
+  const lowerTrimmed = trimmed.toLowerCase()
   const existingTag = availableTags.value.find(
     (tag) =>
-      localizedText(tag.name, locale.value).toLowerCase() ===
-        trimmed.toLowerCase() ||
-      tag.name.pl.toLowerCase() === trimmed.toLowerCase() ||
-      tag.name.en.toLowerCase() === trimmed.toLowerCase(),
+      localizedText(tag.name, locale.value).toLowerCase() === lowerTrimmed ||
+      tag.name?.pl?.toLowerCase() === lowerTrimmed ||
+      tag.name?.en?.toLowerCase() === lowerTrimmed,
   )
 
   const existingTagName = existingTag

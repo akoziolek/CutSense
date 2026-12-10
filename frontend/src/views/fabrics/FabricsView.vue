@@ -173,7 +173,7 @@ const noSpinner =
   <GridLayout>
     <div
       ref="contentRef"
-      class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-6"
+      class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-4"
     >
       <PageHeader>
         <span>{{ t('common.navigation.fabrics') }}</span>
@@ -182,87 +182,89 @@ const noSpinner =
         </span>
       </PageHeader>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="relative flex-1 min-w-48">
-          <Search class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            v-model="searchInput"
-            type="text"
-            autocomplete="off"
-            :maxlength="SEARCH_MAX"
-            :placeholder="t('fabrics.search')"
-            :aria-label="t('fabrics.searchLabel')"
-            class="h-9 pl-9 pr-9"
-            @keydown.enter="flushSearch"
-          />
-          <button
-            v-if="searchInput"
-            type="button"
-            class="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1 text-muted-foreground hover:text-foreground"
-            :aria-label="t('common.actions.clearSearch')"
-            @click="clearSearch"
+      <div
+        class="sticky top-18 sm:top-20 z-20 -mx-2 px-2 pt-4 pb-2 flex flex-wrap items-center gap-2 bg-background"
+      >
+          <div class="relative flex-1 min-w-48">
+            <Search class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              v-model="searchInput"
+              type="text"
+              autocomplete="off"
+              :maxlength="SEARCH_MAX"
+              :placeholder="t('fabrics.search')"
+              :aria-label="t('fabrics.searchLabel')"
+              class="h-9 pl-9 pr-9 bg-background"
+              @keydown.enter="flushSearch"
+            />
+            <button
+              v-if="searchInput"
+              type="button"
+              class="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1 text-muted-foreground hover:text-foreground"
+              :aria-label="t('common.actions.clearSearch')"
+              @click="clearSearch"
+            >
+              <X class="size-4" />
+            </button>
+          </div>
+
+          <!-- Filter Popover -->
+          <ListFilterPopover
+            :model-value="filters"
+            :empty-filters="emptyFilters"
+            :tags="availableTags"
+            :tags-loading="tagsLoading"
+            :tags-error="tagsError"
+            :active="hasActiveFilters"
+            :extra-error="areaRangeError"
+            @apply="applyFilters"
+            @opened="loadTags"
           >
-            <X class="size-4" />
-          </button>
-        </div>
+            <template #default="{ draft }">
+              <FilterSection :title="t('common.filters.area')" :default-open="false">
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="space-y-1 text-xs">
+                    <span>{{ t('common.filters.from') }}</span>
+                    <div class="relative">
+                      <Input
+                        v-model="draft.areaMin"
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        placeholder="0"
+                        :class="['h-8 pr-8 text-xs', noSpinner]"
+                        data-testid="area-min"
+                      />
+                      <span
+                        class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
+                        >m²</span
+                      >
+                    </div>
+                  </label>
+                  <label class="space-y-1 text-xs">
+                    <span>{{ t('common.filters.to') }}</span>
+                    <div class="relative">
+                      <Input
+                        v-model="draft.areaMax"
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        placeholder="∞"
+                        :class="['h-8 pr-8 text-xs', noSpinner]"
+                        data-testid="area-max"
+                      />
+                      <span
+                        class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
+                        >m²</span
+                      >
+                    </div>
+                  </label>
+                </div>
+              </FilterSection>
+            </template>
+          </ListFilterPopover>
 
-        <!-- Filter Popover -->
-        <ListFilterPopover
-          :model-value="filters"
-          :empty-filters="emptyFilters"
-          :tags="availableTags"
-          :tags-loading="tagsLoading"
-          :tags-error="tagsError"
-          :active="hasActiveFilters"
-          :extra-error="areaRangeError"
-          @apply="applyFilters"
-          @opened="loadTags"
-        >
-          <template #default="{ draft }">
-            <FilterSection :title="t('common.filters.area')" :default-open="false">
-              <div class="grid grid-cols-2 gap-2">
-                <label class="space-y-1 text-xs">
-                  <span>{{ t('common.filters.from') }}</span>
-                  <div class="relative">
-                    <Input
-                      v-model="draft.areaMin"
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      placeholder="0"
-                      :class="['h-8 pr-8 text-xs', noSpinner]"
-                      data-testid="area-min"
-                    />
-                    <span
-                      class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
-                      >m²</span
-                    >
-                  </div>
-                </label>
-                <label class="space-y-1 text-xs">
-                  <span>{{ t('common.filters.to') }}</span>
-                  <div class="relative">
-                    <Input
-                      v-model="draft.areaMax"
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      placeholder="∞"
-                      :class="['h-8 pr-8 text-xs', noSpinner]"
-                      data-testid="area-max"
-                    />
-                    <span
-                      class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
-                      >m²</span
-                    >
-                  </div>
-                </label>
-              </div>
-            </FilterSection>
-          </template>
-        </ListFilterPopover>
-
-        <SortMenu v-model="sortModel" :options="SORT_OPTIONS" />
+          <SortMenu v-model="sortModel" :options="SORT_OPTIONS" />
       </div>
 
       <Transition

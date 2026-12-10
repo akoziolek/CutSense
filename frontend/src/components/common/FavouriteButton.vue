@@ -27,6 +27,6 @@ const handleClick = () => {
     :aria-disabled="disabled"
     @click="handleClick"
   >
-    <Heart class="size-6" :stroke-width="2" :class="{ 'fill-current': isFavourite }" />
+    <Heart class="size-6" :stroke-width="1" :class="{ 'fill-current': isFavourite }" />
   </Button>
 </template>

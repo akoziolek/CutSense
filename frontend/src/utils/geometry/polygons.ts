@@ -163,16 +163,12 @@ export function validateAllPiecesPlacement(params: {
   const prepared = params.piecesPoints.map((pts) => {
     if (pts.length < 3) return null
     const overlapPoly = offsetPolygonMm(pts, allowance)
-    const fabricPoly =
-      allowance === allowance
-        ? overlapPoly
-        : offsetPolygonMm(pts, allowance)
 
     return {
       overlapPath: toPath64(overlapPoly),
       overlapBounds: getGeometryBoundsMm([overlapPoly]),
-      fabricPath: toPath64(fabricPoly),
-      fabricBounds: getGeometryBoundsMm([fabricPoly]),
+      fabricPath: toPath64(overlapPoly),
+      fabricBounds: getGeometryBoundsMm([overlapPoly]),
     }
   })
 
@@ -240,4 +236,14 @@ export function validateSinglePieceAtIndex(params: {
     totalAllowanceMm: params.totalAllowanceMm,
   })
   return results[params.targetIndex] ?? { valid: true }
+}
+
+export function polygonAreaMm2(points: { x: number; y: number }[]): number {
+  let sum = 0
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i]!
+    const b = points[(i + 1) % points.length]!
+    sum += a.x * b.y - b.x * a.y
+  }
+  return Math.abs(sum) / 2
 }

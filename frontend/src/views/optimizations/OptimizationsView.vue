@@ -18,7 +18,7 @@ const selectionMode = ref(false)
 
 <template>
   <GridLayout>
-    <div class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-6">
+    <div class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-4">
       <PageHeader>{{ t('optimizations.title') }}</PageHeader>
 
       <OptimizationList v-if="auth.user" @update:selection-mode="selectionMode = $event" />

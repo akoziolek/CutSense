@@ -57,4 +57,15 @@ watch(
   >
     <p v-if="error" class="text-sm font-semibold text-destructive" role="alert">{{ error }}</p>
   </BaseModal>
+
+  <BaseModal
+    :open="successOpen"
+    :title="successTitle"
+    :description="successDescription"
+    :confirm-label="$t('common.actions.gotIt')"
+    prevent-close
+    allow-escape
+    @confirm="emit('closeSuccess')"
+    @update:open="(open: boolean) => { if (!open) emit('closeSuccess') }"
+  />
 </template>

@@ -30,9 +30,11 @@ const props = withDefaults(
     getMeta?: (item: T) => string
     getImageUrl?: (item: T) => string | null | undefined
     limit?: number
+    displayMode?: 'cards' | 'list'
   }>(),
   {
     limit: 4,
+    displayMode: 'cards',
   },
 )
 
@@ -83,6 +85,8 @@ const resolveImageUrl = (item: T): string | undefined => {
       :error="error"
       :has-criteria="false"
       :page-size="limit"
+      :plain="displayMode === 'list'"
+      empty-class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-muted p-8 text-center"
       @retry="refetch"
     >
       <template #empty>
@@ -96,7 +100,25 @@ const resolveImageUrl = (item: T): string | undefined => {
         </Button>
       </template>
 
+      <ul
+        v-if="displayMode === 'list'"
+        class="overflow-hidden rounded-xl border border-muted divide-y divide-muted"
+      >
+        <li v-for="item in data?.items ?? []" :key="item.id">
+          <RouterLink
+            :to="getItemTo(item)"
+            class="flex flex-col gap-1 bg-brand-grey/60 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+          >
+            <span class="truncate text-sm font-medium text-foreground">{{ item.name }}</span>
+            <span v-if="getMeta" class="shrink-0 text-xs text-muted-foreground">
+              {{ getMeta(item) }}
+            </span>
+          </RouterLink>
+        </li>
+      </ul>
+
       <ResourceCard
+        v-else
         v-for="item in data?.items ?? []"
         :key="item.id"
         :to="getItemTo(item)"

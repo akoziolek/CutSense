@@ -16,6 +16,7 @@ const PatternsPage = () => import('../views/patterns/PatternsView.vue')
 const NewPatternPage = () => import('../views/patterns/NewPatternView.vue')
 const PatternEditPage = () => import('../views/patterns/PatternEditView.vue')
 const OptimizationRunPage = () => import('../views/optimizations/OptimizationRunView.vue')
+const OptimizationGroupPage = () => import('../views/optimizations/OptimizationGroupView.vue')
 const OptimizationsPage = () => import('../views/optimizations/OptimizationsView.vue')
 const NewOptimizationPage = () => import('../views/optimizations/NewOptimizationView.vue')
 
@@ -65,6 +66,13 @@ const routes = [
     meta: { isPublic: true },
   },
   {
+    // ?runs=<runId>,<runId> for unsaved runs, ?ids=<id>,<id> for a saved group
+    path: '/optimizations/group',
+    name: 'OptimizationGroup',
+    component: OptimizationGroupPage,
+    meta: { isPublic: true },
+  },
+  {
     path: '/optimizations/:id(\\d+)',
     name: 'OptimizationDetails',
     component: OptimizationRunPage,
@@ -99,12 +107,26 @@ const routes = [
   },
 ]
 
+let popPending = false
+let currentNavIsPop = false
+
+const history = createWebHistory(import.meta.env.BASE_URL)
+history.listen((_to, _from, info) => {
+  if (info.type === 'pop') {
+    popPending = true
+  }
+})
+
+export const isCurrentNavigationPop = () => currentNavIsPop
+
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history,
   routes,
 })
 
 router.beforeEach(async (to) => {
+  currentNavIsPop = popPending
+  popPending = false
   const { state, loadUser } = useAuth()
   try {
     await loadUser()

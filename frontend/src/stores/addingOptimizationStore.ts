@@ -1,55 +1,172 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { del, get, set } from 'idb-keyval'
 import type {
   CreateOptimizationPayload,
-  FabricSource,
-  OptimizationPieceConfig,
   PatternPieceDefaults,
+  PoolFabric,
   SelectedItem,
+  WizardPieceConfig,
 } from '@/types/optimization'
+import type { PointMm } from '@/types/geometry'
 import {
   MAX_CUTTING_ALLOWANCE_CM,
   MAX_SEAM_ALLOWANCE_CM,
   cmToMm,
   isValidAllowanceCm,
-  isValidFabricSideCm,
   parseCm,
 } from '@/utils/optimizationConfig'
 
 let pieceSeq = 0
 const nextPieceKey = () => `optimization-piece-${++pieceSeq}`
 
+let fabricSeq = 0
+const nextFabricKey = () => `optimization-fabric-${++fabricSeq}`
+
+const STORAGE_DRAFT_KEY = 'adding_optimization_draft'
+
+interface OptimizationDraft {
+  pattern: SelectedItem | null
+  algorithmId: number | null
+  pieces: WizardPieceConfig[]
+  piecesPatternId: number | null
+  piecePoints: Record<number, PointMm[]>
+  fabricPool: PoolFabric[]
+  seamAllowanceCm: string
+  cuttingAllowanceCm: string
+  submitted?: boolean
+}
+
+const updateSequence = (current: number, keys: string[], prefix: string) =>
+  keys.reduce((sequence, key) => {
+    const value = Number(key.slice(prefix.length))
+    return key.startsWith(prefix) && Number.isSafeInteger(value)
+      ? Math.max(sequence, value)
+      : sequence
+  }, current)
+
+export const fabricLabel = (f: PoolFabric) =>
+  f.source === 'library' ? f.name : `${f.widthCm} × ${f.heightCm} cm`
+
 export const useOptimizationAddingStore = defineStore('addingOptimization', () => {
-  const fabricSource = ref<FabricSource | null>(null)
-  const customWidthCm = ref('')
-  const customHeightCm = ref('')
-  const fabric = ref<SelectedItem | null>(null)
   const pattern = ref<SelectedItem | null>(null)
   const algorithmId = ref<number | null>(null)
-  const pieces = ref<OptimizationPieceConfig[]>([])
+  const pieces = ref<WizardPieceConfig[]>([])
   const piecesPatternId = ref<number | null>(null)
+  const piecePoints = ref<Record<number, PointMm[]>>({})
+  const fabricPool = ref<PoolFabric[]>([])
   const seamAllowanceCm = ref('')
   const cuttingAllowanceCm = ref('')
+  const isHydrated = ref(false)
   const isSubmitted = ref(false)
 
+  watch(
+    [
+      pattern,
+      algorithmId,
+      pieces,
+      piecesPatternId,
+      piecePoints,
+      fabricPool,
+      seamAllowanceCm,
+      cuttingAllowanceCm,
+    ],
+    () => {
+      if (!isHydrated.value) return
+      if (isSubmitted.value) {
+        isSubmitted.value = false
+        return
+      }
+      const draft: OptimizationDraft = {
+        pattern: pattern.value,
+        algorithmId: algorithmId.value,
+        pieces: pieces.value,
+        piecesPatternId: piecesPatternId.value,
+        piecePoints: piecePoints.value,
+        fabricPool: fabricPool.value,
+        seamAllowanceCm: seamAllowanceCm.value,
+        cuttingAllowanceCm: cuttingAllowanceCm.value,
+        submitted: false,
+      }
+      void set(STORAGE_DRAFT_KEY, JSON.parse(JSON.stringify(draft))).catch((error) => {
+        console.error('Error saving optimization draft to IndexedDB:', error)
+      })
+    },
+    { deep: true },
+  )
+
+  watch(isSubmitted, (submitted) => {
+    if (!isHydrated.value) return
+    const draft: OptimizationDraft = {
+      pattern: pattern.value,
+      algorithmId: algorithmId.value,
+      pieces: pieces.value,
+      piecesPatternId: piecesPatternId.value,
+      piecePoints: piecePoints.value,
+      fabricPool: fabricPool.value,
+      seamAllowanceCm: seamAllowanceCm.value,
+      cuttingAllowanceCm: cuttingAllowanceCm.value,
+      submitted,
+    }
+    void set(STORAGE_DRAFT_KEY, JSON.parse(JSON.stringify(draft))).catch((error) => {
+      console.error('Error saving optimization draft to IndexedDB:', error)
+    })
+  })
+
   const isDirty = computed(
-    () => 
+    () =>
       !isSubmitted.value &&
-      (fabricSource.value !== null || pattern.value !== null || algorithmId.value !== null),
+      (pattern.value !== null || fabricPool.value.length > 0 || algorithmId.value !== null),
   )
 
   function markSubmitted() {
     isSubmitted.value = true
   }
 
-  const isFabricConfigured = computed(() => {
-    if (fabricSource.value === 'custom') {
-      return isValidFabricSideCm(customWidthCm.value) && isValidFabricSideCm(customHeightCm.value)
-    }
-    if (fabricSource.value === 'library') return fabric.value !== null
-    return false
-  })
+  async function initFromIndexedDB() {
+    if (isHydrated.value) return
 
+    try {
+      const draft = await get<Partial<OptimizationDraft>>(STORAGE_DRAFT_KEY)
+      if (draft?.submitted) {
+        void del(STORAGE_DRAFT_KEY).catch((error) => {
+          console.error('Error clearing submitted optimization draft from IndexedDB:', error)
+        })
+      } else if (draft) {
+        pattern.value =
+          draft.pattern &&
+          typeof draft.pattern.id === 'number' &&
+          typeof draft.pattern.name === 'string'
+            ? draft.pattern
+            : null
+        algorithmId.value = typeof draft.algorithmId === 'number' ? draft.algorithmId : null
+        pieces.value = Array.isArray(draft.pieces) ? draft.pieces : []
+        piecesPatternId.value =
+          typeof draft.piecesPatternId === 'number' ? draft.piecesPatternId : null
+        piecePoints.value =
+          draft.piecePoints && typeof draft.piecePoints === 'object' ? draft.piecePoints : {}
+        fabricPool.value = Array.isArray(draft.fabricPool) ? draft.fabricPool : []
+        seamAllowanceCm.value = draft.seamAllowanceCm ?? ''
+        cuttingAllowanceCm.value = draft.cuttingAllowanceCm ?? ''
+        pieceSeq = updateSequence(
+          pieceSeq,
+          pieces.value.map((piece) => piece.key),
+          'optimization-piece-',
+        )
+        fabricSeq = updateSequence(
+          fabricSeq,
+          fabricPool.value.map((fabric) => fabric.key),
+          'optimization-fabric-',
+        )
+      }
+    } catch (error) {
+      console.error('Error reading optimization draft from IndexedDB:', error)
+    } finally {
+      isHydrated.value = true
+    }
+  }
+
+  // ---------- validation ----------
   const allowancesValid = computed(
     () =>
       isValidAllowanceCm(seamAllowanceCm.value, MAX_SEAM_ALLOWANCE_CM) &&
@@ -61,20 +178,46 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
       pieces.value.length > 0 && pieces.value.every((p) => p.normalCount + p.mirroredCount > 0),
   )
 
-  const canSubmit = computed(() => allowancesValid.value && piecesValid.value)
+  const elementsValid = computed(() => allowancesValid.value && piecesValid.value)
 
-  function selectFabricSource(source: FabricSource) {
-    fabricSource.value = source
-  }
+  const piecesAssigned = computed(
+    () =>
+      pieces.value.length > 0 &&
+      pieces.value.every((p) => p.fabricKey && fabricPool.value.some((f) => f.key === p.fabricKey)),
+  )
 
-  function selectFabric(item: SelectedItem) {
-    fabric.value = item
-  }
+  const canSubmit = computed(() => elementsValid.value && piecesAssigned.value)
 
+  const numberedPieces = computed(() => {
+    const order = new Map<number, number>()
+    const copies = new Map<number, number>()
+    return pieces.value.map((piece) => {
+      if (!order.has(piece.patternPieceId)) order.set(piece.patternPieceId, order.size + 1)
+      const copy = copies.get(piece.patternPieceId) ?? 0
+      copies.set(piece.patternPieceId, copy + 1)
+      return {
+        piece,
+        number: order.get(piece.patternPieceId)!,
+        copy,
+        points: piecePoints.value[piece.patternPieceId] ?? [],
+      }
+    })
+  })
+
+  const piecesPerFabric = computed(() => {
+    const map = new Map<string, string[]>()
+    for (const p of pieces.value) {
+      if (p.fabricKey) map.set(p.fabricKey, [...(map.get(p.fabricKey) ?? []), p.key])
+    }
+    return map
+  })
+
+  // ---------- pattern / algorithm ----------
   function selectPattern(item: SelectedItem) {
     if (pattern.value?.id !== item.id) {
       pieces.value = []
       piecesPatternId.value = null
+      fabricPool.value = []
     }
     pattern.value = item
   }
@@ -83,8 +226,11 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
     algorithmId.value = id
   }
 
+  // ---------- pieces ----------
   function initPieces(patternId: number, defaults: PatternPieceDefaults[]) {
     piecesPatternId.value = patternId
+    piecePoints.value = Object.fromEntries(defaults.map((piece) => [piece.id, piece.points]))
+    fabricPool.value = []
     pieces.value = defaults.map((piece) => ({
       key: nextPieceKey(),
       patternPieceId: piece.id,
@@ -92,10 +238,14 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
       mirroredCount: piece.mirroredCount,
       direction: 0,
       twoWay: false,
+      fabricKey: null,
     }))
   }
 
-  function updatePiece(key: string, partial: Partial<Omit<OptimizationPieceConfig, 'key'>>) {
+  function updatePiece(
+    key: string,
+    partial: Partial<Omit<WizardPieceConfig, 'key' | 'fabricKey'>>,
+  ) {
     const piece = pieces.value.find((p) => p.key === key)
     if (piece) Object.assign(piece, partial)
   }
@@ -115,74 +265,127 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
   function removePiece(key: string) {
     if (pieces.value.length <= 1) return
     pieces.value = pieces.value.filter((p) => p.key !== key)
+    pruneFabrics()
   }
 
-  function toPayload(): CreateOptimizationPayload | null {
-    if (!pattern.value || algorithmId.value === null || !fabricSource.value) return null
+  // ---------- fabrics ----------
+  // a fabric only exists while at least one piece uses it
+  function pruneFabrics() {
+    const used = new Set(pieces.value.map((p) => p.fabricKey))
+    fabricPool.value = fabricPool.value.filter((f) => used.has(f.key))
+  }
+
+  function addCustomFabric(widthCm: string, heightCm: string, grainline: number): string {
+    const key = nextFabricKey()
+    fabricPool.value.push({ key, source: 'custom', widthCm, heightCm, grainline })
+    return key
+  }
+
+  // one library fabric is always one layout, so reuse it when it is already in the pool
+  function addLibraryFabric(item: SelectedItem): string {
+    const existing = fabricPool.value.find((f) => f.source === 'library' && f.fabricId === item.id)
+    if (existing) return existing.key
+    const key = nextFabricKey()
+    fabricPool.value.push({ key, source: 'library', fabricId: item.id, name: item.name })
+    return key
+  }
+
+  function assignPieces(pieceKeys: string[], fabricKey: string | null) {
+    const keys = new Set(pieceKeys)
+    pieces.value.forEach((p) => {
+      if (keys.has(p.key)) p.fabricKey = fabricKey
+    })
+    pruneFabrics()
+  }
+
+  function toPayloads(): CreateOptimizationPayload[] | null {
+    if (!pattern.value || algorithmId.value === null || !canSubmit.value) return null
 
     const seam = parseCm(seamAllowanceCm.value)
     const cutting = parseCm(cuttingAllowanceCm.value)
     if (seam === null || cutting === null) return null
 
-    const base = {
-      patternId: pattern.value.id,
-      algorithmId: algorithmId.value,
-      seamAllowanceMm: cmToMm(seam),
-      cuttingAllowanceMm: cmToMm(cutting),
-      pieces: pieces.value.map(({ key: _key, ...piece }) => piece),
+    const payloads: CreateOptimizationPayload[] = []
+
+    for (const fabric of fabricPool.value) {
+      const keys = new Set(piecesPerFabric.value.get(fabric.key) ?? [])
+      if (keys.size === 0) continue
+
+      const base = {
+        patternId: pattern.value.id,
+        algorithmId: algorithmId.value,
+        seamAllowanceMm: cmToMm(seam),
+        cuttingAllowanceMm: cmToMm(cutting),
+        pieces: pieces.value
+          .filter((p) => keys.has(p.key))
+          .map(({ key: _key, fabricKey: _fabricKey, ...piece }) => piece),
+      }
+
+      if (fabric.source === 'library') {
+        payloads.push({ ...base, fabricId: fabric.fabricId })
+        continue
+      }
+
+      const width = parseCm(fabric.widthCm)
+      const height = parseCm(fabric.heightCm)
+      if (width === null || height === null) return null
+      payloads.push({
+        ...base,
+        fabricWidthMm: cmToMm(width),
+        fabricLengthMm: cmToMm(height),
+        fabricGrainline: fabric.grainline,
+      })
     }
 
-    if (fabricSource.value === 'library') {
-      return fabric.value ? { ...base, fabricId: fabric.value.id } : null
-    }
-
-    const width = parseCm(customWidthCm.value)
-    const height = parseCm(customHeightCm.value)
-    if (width === null || height === null) return null
-    return { ...base, fabricWidthMm: cmToMm(width), fabricLengthMm: cmToMm(height) }
+    return payloads.length ? payloads : null
   }
 
   function reset() {
+    isHydrated.value = false
     isSubmitted.value = false
-    fabricSource.value = null
-    customWidthCm.value = ''
-    customHeightCm.value = ''
-    fabric.value = null
     pattern.value = null
     algorithmId.value = null
     pieces.value = []
     piecesPatternId.value = null
+    piecePoints.value = {}
+    fabricPool.value = []
     seamAllowanceCm.value = ''
     cuttingAllowanceCm.value = ''
+    void del(STORAGE_DRAFT_KEY).catch((error) => {
+      console.error('Error clearing optimization draft from IndexedDB:', error)
+    })
   }
 
   return {
-    fabricSource,
-    customWidthCm,
-    customHeightCm,
-    fabric,
     pattern,
     algorithmId,
     pieces,
     piecesPatternId,
+    fabricPool,
     seamAllowanceCm,
     cuttingAllowanceCm,
+    isHydrated,
     isDirty,
-    isFabricConfigured,
+    isSubmitted,
     allowancesValid,
     piecesValid,
+    elementsValid,
+    piecesAssigned,
     canSubmit,
-    isSubmitted,
+    numberedPieces,
+    piecesPerFabric,
     markSubmitted,
-    selectFabricSource,
-    selectFabric,
+    initFromIndexedDB,
     selectPattern,
     selectAlgorithm,
     initPieces,
     updatePiece,
     duplicatePiece,
     removePiece,
-    toPayload,
+    addCustomFabric,
+    addLibraryFabric,
+    assignPieces,
+    toPayloads,
     reset,
   }
 })

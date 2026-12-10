@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
-import { AlertTriangle, ArrowLeft, RotateCcw } from 'lucide-vue-next'
+import { AlertTriangle, ArrowLeft, Frown, RotateCcw } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 
 const props = defineProps<{
+  variant?: 'error' | 'info'
   title?: string
   message: string
   code?: string
@@ -23,9 +24,15 @@ const emit = defineEmits<{
 <template>
   <div class="w-full flex flex-col items-center justify-center text-center px-4 py-12">
     <div
-      class="p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive mb-6 shadow-sm"
+      class="p-4 rounded-2xl border mb-6 shadow-sm"
+      :class="
+        props.variant === 'info'
+          ? 'bg-muted border-border text-muted-foreground'
+          : 'bg-destructive/10 border-destructive/20 text-destructive'
+      "
     >
-      <AlertTriangle class="w-10 h-10 stroke-[2.2]" />
+      <Frown v-if="props.variant === 'info'" class="w-10 h-10 stroke-[2.2]" />
+      <AlertTriangle v-else class="w-10 h-10 stroke-[2.2]" />
     </div>
 
     <span
@@ -34,7 +41,10 @@ const emit = defineEmits<{
     >
       {{ code }}
     </span>
-    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-inter mb-3">
+    <h2
+      v-if="props.variant !== 'info' || props.title"
+      class="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-inter mb-3"
+    >
       {{ title ?? $t('common.errors.somethingWentWrong') }}
     </h2>
     <p class="max-w-md text-sm sm:text-base text-muted-foreground mb-8">

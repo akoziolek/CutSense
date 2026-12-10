@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import BaseModal from '@/components/common/BaseModal.vue'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { formatCardDate } from '@/utils/formatData'
+import { formatCardDateTime } from '@/utils/formatData'
 
 const MAX_NAME_LENGTH = 35
 
@@ -30,7 +30,7 @@ watch(
   () => props.open,
   (open) => {
     if (open) {
-      name.value = props.initialName ?? `Optimization ${formatCardDate(new Date().toISOString())}`
+      name.value = props.initialName ?? `Optimization ${formatCardDateTime(new Date().toISOString())}`
     }
   },
 )

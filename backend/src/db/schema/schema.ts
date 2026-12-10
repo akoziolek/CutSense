@@ -346,8 +346,10 @@ export const optimizationResults = pgTable(
     algorithmId: bigint('algorithm_id', { mode: 'number' })
       .notNull()
       .references(() => algorithmTypes.id, { onDelete: 'restrict' }),
+    groupId: uuid('group_id'),
     fabricWidth: integer('fabric_width'),
     fabricLength: integer('fabric_length'),
+    fabricGrainline: smallint('fabric_grainline').notNull().default(0),
     customFabricId: bigint('custom_fabric_id', { mode: 'number' }).references(
       () => fabrics.id,
       { onDelete: 'cascade' },
@@ -376,6 +378,7 @@ export const optimizationResults = pgTable(
     index('optimization_results_algorithm_id_idx').on(table.algorithmId),
     index('optimization_results_custom_fabric_id_idx').on(table.customFabricId),
     index('optimization_user_created_idx').on(table.userId, table.createdAt),
+    index('optimization_results_group_id_idx').on(table.groupId),
   ],
 );
 

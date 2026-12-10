@@ -27,7 +27,7 @@ const emit = defineEmits<{ (e: 'submit'): void; (e: 'clear'): void }>()
         :maxlength="maxlength"
         :placeholder="placeholder"
         :aria-label="ariaLabel"
-        class="h-9 pl-9 pr-9"
+        class="h-9 pl-9 pr-9 bg-background"
         @keydown.enter="emit('submit')"
       />
       <button

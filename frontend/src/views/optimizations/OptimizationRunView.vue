@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, computed, onMounted } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
@@ -72,10 +72,6 @@ const {
   noun: 'optimization',
   redirectTo: '/optimizations',
   getId: () => String(optimization.value?.id ?? ''),
-})
-
-onMounted(() => {
-  useOptimizationAddingStore().reset()
 })
 
 const {
@@ -208,6 +204,7 @@ const openSave = () => {
 const handleSave = async (name: string) => {
   const id = await saveOptimization(name)
   if (id !== null) {
+    useOptimizationAddingStore().reset()
     isSaveOpen.value = false
     await router.replace({ name: 'OptimizationDetails', params: { id } })
   }
@@ -260,15 +257,17 @@ watch(
   <GridLayout>
     <div class="mx-auto w-full max-w-screen-2xl space-y-4 px-4 py-6 sm:px-12 sm:py-10 lg:px-14">
       <PageHeader
-        :title="
-          optimization
-            ? (optimization.name ?? t('optimizations.resultsTitle'))
-            : isFetching
-              ? ''
-              : t('optimizations.details')
-        "
         :show-back="false"
       >
+        <span class="[word-spacing:0.15em]">
+          {{
+            optimization
+              ? (optimization.name ?? t('optimizations.resultsTitle'))
+              : isFetching
+                ? ''
+                : t('optimizations.details')
+          }}
+        </span>
         <template #actions>
           <div
             v-if="optimization && optimization.wasSuccessful"
@@ -437,9 +436,8 @@ watch(
         <main v-else-if="optimization" key="content">
           <ErrorState
             v-if="!optimization.wasSuccessful"
-            :title="t('optimizations.unsuccessful')"
+            variant="info"
             :message="t('optimizations.failedDescription')"
-            :code="t('common.errors.errorCode')"
             :back-label="t('optimizations.newOptimization')"
             :back-to="{ name: 'OptimizationNew' }"
           />

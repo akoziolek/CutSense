@@ -12,6 +12,7 @@ defineProps<{
   hasCriteria: boolean
   pageSize: number
   plain?: boolean
+  emptyClass?: string
 }>()
 const emit = defineEmits<{ (e: 'retry'): void; (e: 'reset'): void }>()
 
@@ -31,7 +32,7 @@ const gridClass = 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6'
     <!-- loading -->
     <div v-if="loading" key="skeleton" :class="plain ? 'space-y-2' : gridClass">
       <template v-if="plain">
-        <Skeleton v-for="n in 8" :key="n" class="h-10 w-full" />
+        <Skeleton v-for="n in pageSize" :key="n" class="h-10 w-full" />
       </template>
       <template v-else>
         <div v-for="n in pageSize" :key="n" class="space-y-3">
@@ -74,7 +75,7 @@ const gridClass = 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6'
     <div
       v-else-if="total === 0"
       key="empty"
-      class="flex flex-col items-center justify-center gap-2 py-20 text-center"
+      :class="emptyClass ?? 'flex flex-col items-center justify-center gap-2 py-20 text-center'"
     >
       <slot name="empty" />
     </div>

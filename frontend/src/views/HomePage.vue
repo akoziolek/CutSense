@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { type Component, computed, onMounted } from 'vue'
-import type { RouteLocationRaw } from 'vue-router'
+import { type Component, computed, onMounted, ref } from 'vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Puzzle, Shirt, Layers, Sparkles } from 'lucide-vue-next'
+import { ArrowRight, Layers, Puzzle, Shirt, Sparkles } from 'lucide-vue-next'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import PageHeader from '@/components/common/PageHeader.vue'
 import GridLayout from '@/components/layouts/GridLayout.vue'
 import QuickAction from '@/components/home/QuickAction.vue'
@@ -10,10 +12,15 @@ import RecentSection from '@/components/home/RecentSection.vue'
 import StatCard from '@/components/common/StatCard.vue'
 import { useAuth } from '@/stores/authStore'
 import { formatCardDate } from '@/utils/formatData'
-import type { OptimizationListItem } from '@/types/optimization'
+import type {
+  OptimizationListResponse,
+} from '@/types/optimization'
 import type { PatternListItem } from '@/types/pattern'
 import type { FabricListItem } from '@/types/fabric'
 import { useDashboardStatistics } from '@/composables/home/useDashboardStatistics'
+import { usePagedList } from '@/composables/lists/usePagedList'
+import { getOptimizationAlgorithmIcon } from '@/utils/optimizationAlgorithmIcon'
+import { optimizationRoute } from '@/utils/optimizationRoute'
 
 interface QuickActionItem {
   label: string
@@ -37,6 +44,27 @@ const { state: auth } = useAuth()
 const { statistics, isLoadingStats, statsLoadFailed, loadStatistics } = useDashboardStatistics()
 
 onMounted(loadStatistics)
+
+const recentPage = ref(1)
+const RECENT_OPTIMIZATIONS_LIMIT = 3
+
+const {
+  data: recentOptimizations,
+  showSkeleton: showOptimizationsSkeleton,
+  error: optimizationsError,
+} = usePagedList<OptimizationListResponse>({
+  path: '/optimizations',
+  noun: t('optimizations.plural'),
+  page: recentPage,
+  params: () => ({
+    page: '1',
+    limit: String(RECENT_OPTIMIZATIONS_LIMIT),
+    sort: 'date_desc',
+  }),
+  sources: [],
+})
+
+const totalOptimizations = computed(() => recentOptimizations.value?.total ?? 0)
 
 const quickActions = computed<QuickActionItem[]>(() => [
   {
@@ -101,47 +129,112 @@ const statCards = computed<StatCardItem[]>(() => {
 
 <template>
   <GridLayout>
-    <div class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-8">
+    <div class="mx-auto w-full max-w-screen-2xl space-y-8 px-8 py-8 sm:px-12 sm:py-10 lg:px-14">
       <PageHeader>
         {{ t('home.hello') }} <span class="italic">{{ auth.user?.nickname }}</span> !
       </PageHeader>
 
       <div class="mx-4 space-y-14">
         <section class="space-y-4">
-          <h2 class="font-bold font-inter text-xl">{{ t('home.actions.quickActions') }}</h2>
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <h2 class="font-inter text-xl font-bold">{{ t('home.actions.quickActions') }}</h2>
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <QuickAction v-for="action in quickActions" :key="action.label" v-bind="action" />
           </div>
         </section>
 
-        <RecentSection
-          :title="t('home.lastOptimizations')"
-          endpoint="/optimizations"
-          noun="optimizations"
-          view-all-to="/optimizations"
-          :icon="Sparkles"
-          :empty-title="t('home.empty.optimizationsTitle')"
-          :empty-description="t('home.empty.optimizationsDescription')"
-          :empty-cta-label="t('home.actions.newOptimization')"
-          empty-cta-to="/optimizations/new"
-          :get-item-to="
-            (item: OptimizationListItem) => ({
-              name: 'OptimizationDetails',
-              params: { id: item.id },
-            })
-          "
-          :get-meta="
-            (item: OptimizationListItem) =>
-              [formatCardDate(item.createdAt), item.patternName].filter(Boolean).join(' · ')
-          "
-        />
+        <section class="space-y-4">
+          <div class="flex min-h-7 items-center justify-between">
+            <h2 class="font-inter text-xl font-bold">{{ t('home.lastOptimizations') }}</h2>
+            <RouterLink
+              v-if="totalOptimizations > 0"
+              to="/optimizations"
+              class="inline-flex items-center gap-1 font-inter text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <span>{{ t('common.navigation.viewAll') }}</span>
+              <ArrowRight class="h-3.5 w-3.5" />
+            </RouterLink>
+          </div>
+
+          <div
+            v-if="showOptimizationsSkeleton"
+            class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+          >
+            <Skeleton v-for="n in 3" :key="n" class="h-28 w-full rounded-xl" />
+          </div>
+
+          <p v-else-if="optimizationsError" class="text-sm text-destructive" role="alert">
+            {{ optimizationsError }}
+          </p>
+
+          <div
+            v-else-if="!(recentOptimizations?.items.length ?? 0)"
+            class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-muted p-8 text-center"
+          >
+            <Sparkles class="size-10 text-muted-foreground" />
+            <h3 class="font-inter text-base font-bold">
+              {{ t('optimizations.list.noSaved') }}
+            </h3>
+            <p class="max-w-xs text-xs text-muted-foreground">
+              {{ t('optimizations.list.noSavedDescription') }}
+            </p>
+            <Button as-child size="sm" class="mt-2 rounded-lg">
+              <RouterLink :to="{ name: 'OptimizationNew' }">
+                {{ t('home.actions.newOptimization') }}
+              </RouterLink>
+            </Button>
+          </div>
+
+          <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <RouterLink
+              v-for="item in recentOptimizations?.items ?? []"
+              :key="item.id"
+              :to="optimizationRoute(item)"
+              class="group flex flex-col justify-between gap-3 rounded-xl border border-muted bg-card p-4 shadow-md transition-all duration-200 hover:bg-muted/30 hover:shadow-lg"
+            >
+              <div class="flex items-start gap-3.5">
+                <div
+                  class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-green text-foreground"
+                >
+                  <component
+                    :is="getOptimizationAlgorithmIcon(item.algorithmName)"
+                    class="size-5"
+                  />
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <p class="truncate font-inter text-sm font-semibold group-hover:underline">
+                    {{ item.name }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-muted-foreground">
+                    {{ formatCardDate(item.createdAt) }}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                class="flex items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-xs text-muted-foreground"
+              >
+                <span class="truncate">
+                  {{
+                    [item.patternName, item.fabricName ?? t('optimizations.customDimensions')]
+                      .filter(Boolean)
+                      .join(' · ')
+                  }}
+                </span>
+                <ArrowRight
+                  class="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+                />
+              </div>
+            </RouterLink>
+          </div>
+        </section>
 
         <section class="space-y-4">
-          <h2 class="font-bold font-inter text-xl">{{ t('home.statistics') }}</h2>
+          <h2 class="font-inter text-xl font-bold">{{ t('home.statistics') }}</h2>
           <p v-if="statsLoadFailed" class="text-sm text-destructive" role="alert">
             {{ t('home.stats.loadFailed') }}
           </p>
-          <div v-else class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <StatCard v-for="stat in statCards" :key="stat.label" v-bind="stat" />
           </div>
         </section>

@@ -25,7 +25,7 @@ const model = defineModel<T>({ required: true })
       </Button>
     </DropdownMenuTrigger>
 
-    <DropdownMenuContent align="end" class="w-48 p-0 overflow-hidden border-2">
+    <DropdownMenuContent align="end" class="w-48 p-0 overflow-hidden border-[1.5px]">
       <DropdownMenuItem
         v-for="option in options"
         :key="option.value"

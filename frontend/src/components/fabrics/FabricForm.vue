@@ -76,8 +76,12 @@ const selectedTagNames = ref<string[]>(
 )
 
 const addTagAliases = (map: Map<string, NameTag>, tag: NameTag) => {
-  map.set(tag.name.pl.toLowerCase(), tag)
-  map.set(tag.name.en.toLowerCase(), tag)
+  if (typeof tag.name?.pl === 'string' && tag.name.pl) {
+    map.set(tag.name.pl.toLowerCase(), tag)
+  }
+  if (typeof tag.name?.en === 'string' && tag.name.en) {
+    map.set(tag.name.en.toLowerCase(), tag)
+  }
 }
 
 const knownTagsMap = computed(() => {
@@ -103,10 +107,12 @@ const knownTagsMap = computed(() => {
 const selectedTags = computed<NameTag[]>(() => {
   return selectedTagNames.value.map((name) => {
     const lower = name.toLowerCase()
-    return knownTagsMap.value.get(lower) || {
-      id: -1,
-      name: { pl: name, en: name },
-    }
+    return (
+      knownTagsMap.value.get(lower) || {
+        id: -1,
+        name: { pl: name, en: name },
+      }
+    )
   })
 })
 
@@ -126,12 +132,12 @@ const handleEnterKey = () => {
   const trimmed = searchTerm.value.trim()
   if (!trimmed) return
 
+  const lowerTrimmed = trimmed.toLowerCase()
   const existingTag = availableTags.value.find(
     (tag) =>
-      localizedText(tag.name, locale.value).toLowerCase() ===
-        trimmed.toLowerCase() ||
-      tag.name.pl.toLowerCase() === trimmed.toLowerCase() ||
-      tag.name.en.toLowerCase() === trimmed.toLowerCase(),
+      localizedText(tag.name, locale.value).toLowerCase() === lowerTrimmed ||
+      tag.name?.pl?.toLowerCase() === lowerTrimmed ||
+      tag.name?.en?.toLowerCase() === lowerTrimmed,
   )
 
   const existingTagName = existingTag
@@ -291,7 +297,7 @@ onMounted(() => {
               <TagsInput
                 v-slot="{ modelValue: tagItems }"
                 v-model="selectedTagNames"
-                class="w-full flex-col items-start gap-2 p-3 font-inter bg-primary-foreground/85 border border-input rounded-md focus-within:ring-2 focus-within:ring-ring"
+                class="w-full flex-col items-start gap-2 p-3 font-inter bg-primary-foreground/85! border border-input rounded-md focus-within:ring-2 focus-within:ring-ring"
               >
                 <div v-if="tagItems.length > 0" class="flex flex-wrap gap-1.5 w-full">
                   <TagsInputItem
@@ -310,7 +316,7 @@ onMounted(() => {
                     <TagsInputInput
                       data-wizard-keys-ignore
                       :placeholder="t('common.form.searchOrAddTags')"
-                      class="w-full text-sm bg-background p-0 focus:outline-hidden border-none shadow-none cursor-text"
+                      class="w-full text-sm bg-transparent p-0 focus:outline-hidden border-none shadow-none cursor-text"
                       @keydown.enter.prevent="handleEnterKey"
                     />
                   </ListboxFilter>

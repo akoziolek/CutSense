@@ -27,3 +27,17 @@ FROM base AS development
 COPY . .
 EXPOSE 8000
 CMD ["uvicorn", "main:app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+FROM base AS production
+
+ENV YOLO_CONFIG_DIR=/tmp/Ultralytics
+
+COPY . .
+
+RUN test -f weights/best.pt
+
+RUN useradd --create-home --uid 10001 app
+USER app
+
+EXPOSE 8000
+CMD ["uvicorn", "main:app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8000"]

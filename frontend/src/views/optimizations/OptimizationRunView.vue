@@ -439,9 +439,8 @@ watch(
         <main v-else-if="optimization" key="content">
           <ErrorState
             v-if="!optimization.wasSuccessful"
-            :title="t('optimizations.unsuccessful')"
+            variant="info"
             :message="t('optimizations.failedDescription')"
-            :code="t('common.errors.errorCode')"
             :back-label="t('optimizations.newOptimization')"
             :back-to="{ name: 'OptimizationNew' }"
           />

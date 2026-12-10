@@ -404,9 +404,8 @@ watch(
 
                     <ErrorState
                       v-if="!o.wasSuccessful"
-                      :title="t('optimizations.unsuccessful')"
+                      variant="info"
                       :message="t('optimizations.failedDescription')"
-                      :code="t('common.errors.errorCode')"
                     />
                     <div v-else ref="placementPreviewRef" class="min-w-0 overflow-hidden">
                       <OptimizationPreview
@@ -431,7 +430,7 @@ watch(
                         : 'min-w-0 space-y-7 lg:col-span-1'
                     "
                   >
-                    <section v-if="o.wasSuccessful" class="space-y-3">
+                    <section class="space-y-3">
                       <h2 class="text-xl font-bold font-inter tracking-tight">
                         {{ t('optimizations.detailsTitle') }}
                       </h2>
@@ -477,7 +476,7 @@ watch(
                       <h2 class="text-xl font-bold font-inter tracking-tight">
                         {{ t('optimizations.statistics') }}
                       </h2>
-                      <p v-if="!totals.wasSuccessful" class="text-sm text-destructive" role="alert">
+                      <p v-if="!totals.wasSuccessful" class="text-sm text-muted-foreground">
                         {{ t('optimizations.failedDescription') }}
                       </p>
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { localizedText } from '@/utils/localizedText'
@@ -154,6 +154,7 @@ const metaItems = (o: OptimizationView): MetaItem[] => [
 const handleSave = async (name: string) => {
   const ids = await saveAll(name)
   if (!ids) return
+  useOptimizationAddingStore().reset()
   isSaveOpen.value = false
   // from now on the page is addressed by the saved ids, so it survives a reload
   await router.replace({ name: 'OptimizationGroup', query: { ids: ids.join(',') } })
@@ -162,10 +163,6 @@ const handleSave = async (name: string) => {
 const handleRename = async (name: string) => {
   if (await rename(name)) isEditOpen.value = false
 }
-
-onMounted(() => {
-  useOptimizationAddingStore().reset()
-})
 
 watch(
   () => route.fullPath,
@@ -242,7 +239,7 @@ watch(
             <template v-if="items.length && totals.wasSuccessful && !isSavedGroup && !allSaved">
               <Button
                 v-if="auth.user"
-                class="h-9 cursor-pointer gap-2 rounded-lg border-[1.5] border-foreground bg-brand-pink/50 px-4 font-medium text-foreground shadow-2xs hover:bg-brand-pink/80"
+                class="h-9 cursor-pointer gap-2 rounded-lg border-foreground bg-brand-pink/50 px-4 font-medium text-foreground shadow-2xs hover:bg-brand-pink/80"
                 @click="isSaveOpen = true"
               >
                 <Save class="h-4.5 w-4.5" />
@@ -338,7 +335,7 @@ watch(
                 :class="isFabricSidebarCollapsed ? 'lg:w-11' : 'lg:w-full'"
               >
               <div
-                class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/40 bg-muted"
+                class="flex h-full aspect-square shrink-0 items-center justify-center overflow-hidden bg-muted"
               >
                 <AppImage
                   v-if="o.fabric.pictureUrl"
@@ -418,7 +415,9 @@ watch(
                         :canvas-height-mm="layouts[i]!.heightMm"
                         :seam-allowance-mm="o.seamAllowanceMm"
                         :cutting-allowance-mm="o.cuttingAllowanceMm"
-                        :photo-url="null"
+                        :photo-url="o.fabric.pictureUrl ?? null"
+                        :photo-width-mm="o.fabric.imageWidthMm ?? null"
+                        :photo-height-mm="o.fabric.imageHeightMm ?? null"
                       />
                     </div>
                   </div>

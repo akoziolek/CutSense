@@ -40,7 +40,7 @@ const emit = defineEmits<{
     <DropdownMenuContent
       :align="'end'"
       :side-offset="12"
-      class="w-38 border-1.5 p-0 overflow-hidden"
+      class="w-38 border-1.5 p-0 overflow-hidden border "
     >
       <DropdownMenuItem
         v-if="editTo"

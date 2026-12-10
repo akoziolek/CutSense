@@ -256,10 +256,13 @@ const handleRename = async (name: string) => {
 </script>
 
 <template>
-  <div ref="contentRef" class="space-y-6">
-    <ListToolbar
+  <div ref="contentRef" class="space-y-4">
+    <div
       v-if="props.showToolbar"
-      v-model:search="searchInput"
+      class="sticky top-18 sm:top-20 z-20 -mx-2 px-2 pt-4 pb-2 bg-background"
+    >
+      <ListToolbar
+        v-model:search="searchInput"
       v-model:sort="sortModel"
       :placeholder="t('optimizations.list.search')"
       :ariaLabel="t('optimizations.list.searchLabel')"
@@ -340,6 +343,7 @@ const handleRename = async (name: string) => {
         </ListFilterPopover>
       </template>
     </ListToolbar>
+    </div>
 
     <ResourceList
       plain
@@ -424,7 +428,7 @@ const handleRename = async (name: string) => {
                 <TableCell class="max-w-64 whitespace-normal">
                   {{ formatFabrics(item) }}
                 </TableCell>
-                <TableCell>{{ item.algorithmName }}</TableCell>
+                <TableCell>{{ localizedText(item.algorithmName, locale) }}</TableCell>
               </template>
               <TableCell v-if="!props.compact">
                 <div class="flex items-center justify-center gap-1">

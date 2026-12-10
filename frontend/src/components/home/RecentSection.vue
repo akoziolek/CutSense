@@ -86,6 +86,7 @@ const resolveImageUrl = (item: T): string | undefined => {
       :has-criteria="false"
       :page-size="limit"
       :plain="displayMode === 'list'"
+      empty-class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-muted p-8 text-center"
       @retry="refetch"
     >
       <template #empty>

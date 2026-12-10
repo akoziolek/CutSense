@@ -149,7 +149,7 @@ export interface OptimizationListItem extends NamedItem {
   fabricName?: string
   fabricCount: number
   memberIds: number[]
-  algorithmName: string
+  algorithmName: LocalizedText | string
   minLengthMm: number
 }
 

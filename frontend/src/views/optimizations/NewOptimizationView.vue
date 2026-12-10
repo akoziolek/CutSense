@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { isCurrentNavigationPop } from '@/router'
 import GridLayout from '@/components/layouts/GridLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import StepCounter from '@/components/forms/StepCounter.vue'
@@ -24,6 +25,9 @@ const { t } = useI18n()
 const isInitializing = ref(true)
 
 onMounted(async () => {
+  if (store.isSubmitted && !isCurrentNavigationPop()) {
+    store.reset()
+  }
   if (!store.isHydrated) {
     await store.initFromIndexedDB()
   }

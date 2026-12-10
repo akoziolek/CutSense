@@ -34,6 +34,7 @@ interface OptimizationDraft {
   fabricPool: PoolFabric[]
   seamAllowanceCm: string
   cuttingAllowanceCm: string
+  submitted?: boolean
 }
 
 const updateSequence = (current: number, keys: string[], prefix: string) =>
@@ -72,6 +73,10 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
     ],
     () => {
       if (!isHydrated.value) return
+      if (isSubmitted.value) {
+        isSubmitted.value = false
+        return
+      }
       const draft: OptimizationDraft = {
         pattern: pattern.value,
         algorithmId: algorithmId.value,
@@ -81,6 +86,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
         fabricPool: fabricPool.value,
         seamAllowanceCm: seamAllowanceCm.value,
         cuttingAllowanceCm: cuttingAllowanceCm.value,
+        submitted: false,
       }
       void set(STORAGE_DRAFT_KEY, JSON.parse(JSON.stringify(draft))).catch((error) => {
         console.error('Error saving optimization draft to IndexedDB:', error)
@@ -88,6 +94,24 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
     },
     { deep: true },
   )
+
+  watch(isSubmitted, (submitted) => {
+    if (!isHydrated.value) return
+    const draft: OptimizationDraft = {
+      pattern: pattern.value,
+      algorithmId: algorithmId.value,
+      pieces: pieces.value,
+      piecesPatternId: piecesPatternId.value,
+      piecePoints: piecePoints.value,
+      fabricPool: fabricPool.value,
+      seamAllowanceCm: seamAllowanceCm.value,
+      cuttingAllowanceCm: cuttingAllowanceCm.value,
+      submitted,
+    }
+    void set(STORAGE_DRAFT_KEY, JSON.parse(JSON.stringify(draft))).catch((error) => {
+      console.error('Error saving optimization draft to IndexedDB:', error)
+    })
+  })
 
   const isDirty = computed(
     () =>
@@ -104,7 +128,11 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
 
     try {
       const draft = await get<Partial<OptimizationDraft>>(STORAGE_DRAFT_KEY)
-      if (draft) {
+      if (draft?.submitted) {
+        void del(STORAGE_DRAFT_KEY).catch((error) => {
+          console.error('Error clearing submitted optimization draft from IndexedDB:', error)
+        })
+      } else if (draft) {
         pattern.value =
           draft.pattern &&
           typeof draft.pattern.id === 'number' &&

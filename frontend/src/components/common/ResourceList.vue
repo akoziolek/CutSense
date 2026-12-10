@@ -12,6 +12,7 @@ defineProps<{
   hasCriteria: boolean
   pageSize: number
   plain?: boolean
+  emptyClass?: string
 }>()
 const emit = defineEmits<{ (e: 'retry'): void; (e: 'reset'): void }>()
 
@@ -74,7 +75,7 @@ const gridClass = 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6'
     <div
       v-else-if="total === 0"
       key="empty"
-      class="flex flex-col items-center justify-center gap-2 py-20 text-center"
+      :class="emptyClass ?? 'flex flex-col items-center justify-center gap-2 py-20 text-center'"
     >
       <slot name="empty" />
     </div>

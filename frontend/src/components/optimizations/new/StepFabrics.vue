@@ -97,7 +97,11 @@ const selectAll = () => (selected.value = store.pieces.map((p) => p.key))
 const selectUnassigned = () =>
   (selected.value = store.pieces.filter((p) => !p.fabricKey).map((p) => p.key))
 const clearSelection = () => (selected.value = [])
-const selectGroup = (keys: string[]) => (selected.value = [...keys])
+const selectGroup = (keys: string[]) => {
+  const allGroupSelected =
+    keys.length > 0 && keys.length === selected.value.length && keys.every((k) => isSelected(k))
+  selected.value = allGroupSelected ? [] : [...keys]
+}
 
 const unassignedCount = computed(() => store.pieces.filter((p) => !p.fabricKey).length)
 
@@ -128,8 +132,18 @@ const assign = (fabricKey: string) => {
 const size = reactive({ width: '', height: '' })
 const customGrainline = ref(0)
 const sizeFields = [
-  { id: 'fabric-height', labelKey: 'optimizations.height', key: 'height', placeholderKey: 'optimizations.heightPlaceholder' },
-  { id: 'fabric-width', labelKey: 'optimizations.width', key: 'width', placeholderKey: 'optimizations.widthPlaceholder' },
+  {
+    id: 'fabric-height',
+    labelKey: 'optimizations.height',
+    key: 'height',
+    placeholderKey: 'optimizations.heightPlaceholder',
+  },
+  {
+    id: 'fabric-width',
+    labelKey: 'optimizations.width',
+    key: 'width',
+    placeholderKey: 'optimizations.widthPlaceholder',
+  },
 ] as const
 
 const sizeInvalid = computed(
@@ -286,7 +300,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
         "
       >
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle class="font-inter">
             <template v-if="fabricDialogView === 'source'">
               {{ t('optimizations.addFabric') }}
             </template>
@@ -432,7 +446,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
             </div>
           </div>
 
-          <div class="flex justify-between gap-2">
+          <div class="flex justify-between gap-2 font-inter">
             <Button
               type="button"
               variant="outline"
@@ -441,7 +455,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
             >
               {{ t('common.actions.back') }}
             </Button>
-            <Button type="button" :disabled="!canAddCustom" @click="assignCustom">
+            <Button type="button" class="font-inter" :disabled="!canAddCustom" @click="assignCustom">
               {{ t('optimizations.ok') }}
             </Button>
           </div>
@@ -451,7 +465,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
           v-else-if="fabricDialogView === 'library'"
           class="flex min-h-0 flex-col gap-4 overflow-hidden"
         >
-          <div class="min-h-0 flex-1 overflow-y-auto p-1">
+          <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
             <FabricLibraryPicker
               :selected-id="libraryPick?.id ?? null"
               @select="(fabric) => (libraryPick = fabric)"
@@ -461,12 +475,17 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
             <Button
               type="button"
               variant="outline"
-              class="border-black"
+              class="border-black font-inter"
               @click="fabricDialogView = 'source'"
             >
               {{ t('common.actions.back') }}
             </Button>
-            <Button type="button" :disabled="!libraryPick || !hasSelection" @click="assignLibrary">
+            <Button
+              type="button"
+              class="font-inter"
+              :disabled="!libraryPick || !hasSelection"
+              @click="assignLibrary"
+            >
               {{ t('optimizations.ok') }}
             </Button>
           </div>

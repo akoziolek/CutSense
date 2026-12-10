@@ -70,7 +70,7 @@ const models = { 'seam-allowance': seam, 'cutting-allowance': cutting }
             min="0"
             :max="field.max"
             :model-value="models[field.id].value"
-            class="h-8 pr-9 text-xs"
+            class="h-8 pr-9 text-xs bg-primary-foreground/85!"
             @update:model-value="(v: string | number) => (models[field.id].value = String(v ?? ''))"
           />
           <span

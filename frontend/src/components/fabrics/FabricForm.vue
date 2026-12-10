@@ -297,7 +297,7 @@ onMounted(() => {
               <TagsInput
                 v-slot="{ modelValue: tagItems }"
                 v-model="selectedTagNames"
-                class="w-full flex-col items-start gap-2 p-3 font-inter bg-primary-foreground/85 border border-input rounded-md focus-within:ring-2 focus-within:ring-ring"
+                class="w-full flex-col items-start gap-2 p-3 font-inter bg-primary-foreground/85! border border-input rounded-md focus-within:ring-2 focus-within:ring-ring"
               >
                 <div v-if="tagItems.length > 0" class="flex flex-wrap gap-1.5 w-full">
                   <TagsInputItem
@@ -316,7 +316,7 @@ onMounted(() => {
                     <TagsInputInput
                       data-wizard-keys-ignore
                       :placeholder="t('common.form.searchOrAddTags')"
-                      class="w-full text-sm bg-background p-0 focus:outline-hidden border-none shadow-none cursor-text"
+                      class="w-full text-sm bg-transparent p-0 focus:outline-hidden border-none shadow-none cursor-text"
                       @keydown.enter.prevent="handleEnterKey"
                     />
                   </ListboxFilter>

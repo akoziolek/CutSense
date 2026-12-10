@@ -173,19 +173,18 @@ const noSpinner =
   <GridLayout>
     <div
       ref="contentRef"
-      class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 pb-8 sm:pb-10 space-y-6"
+      class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-4"
     >
-      <div
-        class="sticky top-20 z-20 -mx-4 px-4 pt-6 pb-4 bg-background/50 backdrop-blur-md space-y-5"
-      >
-        <PageHeader>
-          <span>{{ t('common.navigation.fabrics') }}</span>
-          <span v-if="data" class="ml-3 text-sm font-semibold">
-            ({{ t('common.status.foundCount', { count: data.total }) }})
-          </span>
-        </PageHeader>
+      <PageHeader>
+        <span>{{ t('common.navigation.fabrics') }}</span>
+        <span v-if="data" class="ml-3 text-sm font-semibold">
+          ({{ t('common.status.foundCount', { count: data.total }) }})
+        </span>
+      </PageHeader>
 
-        <div class="flex flex-wrap items-center gap-2">
+      <div
+        class="sticky top-18 sm:top-20 z-20 -mx-2 px-2 pt-4 pb-2 flex flex-wrap items-center gap-2 bg-background"
+      >
           <div class="relative flex-1 min-w-48">
             <Search class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -266,7 +265,6 @@ const noSpinner =
           </ListFilterPopover>
 
           <SortMenu v-model="sortModel" :options="SORT_OPTIONS" />
-        </div>
       </div>
 
       <Transition

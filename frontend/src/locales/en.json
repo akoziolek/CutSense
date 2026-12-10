@@ -487,6 +487,7 @@
     "numberOfPieces": "Number of pieces",
     "ofTotalFabric": "of the total fabric",
     "optimize": "Optimize",
+    "patternSource": "Choose pattern to generate layout for.",
     "patternLibrary": "Pattern library",
     "patternLoadFailed": "Could not load the pattern. Please try again.",
     "pieceLabel": "Element #{number}{copy}",
@@ -596,7 +597,7 @@
       }
     },
     "creators": "Creators",
-    "creatorDescription": "Some description about us.",
+    "creatorDescription": "",
     "tickerSignUp": "Sign up to access all the features",
     "tickerTheme": "Now you can change website theme",
     "tickerShare": "Share patterns with others",

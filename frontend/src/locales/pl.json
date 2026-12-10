@@ -486,6 +486,7 @@
     "numberOfPieces": "Liczba elementów",
     "ofTotalFabric": "całkowitej tkaniny",
     "optimize": "Optymalizuj",
+    "patternSource": "Wybierz wykrój, dla którego chcesz wygenerować ułożenie.",
     "patternLibrary": "Biblioteka wykrojów",
     "patternLoadFailed": "Nie udało się wczytać wykroju. Spróbuj ponownie.",
     "pieceLabel": "Element #{number}{copy}",
@@ -595,7 +596,7 @@
       }
     },
     "creators": "Twórcy",
-    "creatorDescription": "Kilka słów o nas.",
+    "creatorDescription": "",
     "tickerSignUp": "Zarejestruj się, aby uzyskać dostęp do wszystkich funkcji",
     "tickerTheme": "Możesz już zmienić motyw strony",
     "tickerShare": "Udostępniaj wykroje innym",

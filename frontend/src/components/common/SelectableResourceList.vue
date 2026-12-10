@@ -86,13 +86,9 @@ const resetCriteria = () => {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div :class="stickyToolbar ? 'flex min-h-0 flex-1 flex-col gap-4' : 'space-y-6'">
     <ListToolbar
-      :class="
-        stickyToolbar
-          ? 'sticky top-0 z-20 bg-background/95 py-2 backdrop-blur'
-          : undefined
-      "
+      :class="stickyToolbar ? 'shrink-0 px-1 pt-1' : undefined"
       v-model:search="searchInput"
       v-model:sort="sortModel"
       :placeholder="placeholder"
@@ -106,44 +102,46 @@ const resetCriteria = () => {
       <template #filter><slot name="filter" /></template>
     </ListToolbar>
 
-    <!-- only the search is cleared here -->
-    <ResourceList
-      :noun="noun"
-      :total="data?.total ?? null"
-      :loading="showSkeleton"
-      :error="error"
-      :has-criteria="search !== '' || hasActiveFilters"
-      :page-size="pageSize"
-      @retry="refetch"
-      @reset="resetCriteria"
-    >
-      <template #empty><slot name="empty" /></template>
-
-      <ResourceCard
-        v-for="item in data?.items ?? []"
-        :key="item.id"
-        :to="{ name: detailsRouteName, params: { id: item.id } }"
-        :title="item.name"
-        :meta="getMeta(item)"
-        :image-url="getImage?.(item)"
-        :is-favourite="item.isFavourite"
-        :show-favourite="false"
-        selectable
-        :selected="selectedId === item.id"
-        @toggle-select="emit('select', item)"
+    <div :class="stickyToolbar ? 'min-h-0 flex-1 overflow-y-auto p-1' : undefined">
+      <!-- only the search is cleared here -->
+      <ResourceList
+        :noun="noun"
+        :total="data?.total ?? null"
+        :loading="showSkeleton"
+        :error="error"
+        :has-criteria="search !== '' || hasActiveFilters"
+        :page-size="pageSize"
+        @retry="refetch"
+        @reset="resetCriteria"
       >
-        <template v-if="$slots.placeholder" #placeholder><slot name="placeholder" /></template>
-      </ResourceCard>
+        <template #empty><slot name="empty" /></template>
 
-      <template #footer>
-        <ListPagination
-          v-if="data && data.totalPages > 1"
-          :page="page"
-          :total="data.total"
-          :items-per-page="pageSize"
-          @update:page="goToPage"
-        />
-      </template>
-    </ResourceList>
+        <ResourceCard
+          v-for="item in data?.items ?? []"
+          :key="item.id"
+          :to="{ name: detailsRouteName, params: { id: item.id } }"
+          :title="item.name"
+          :meta="getMeta(item)"
+          :image-url="getImage?.(item)"
+          :is-favourite="item.isFavourite"
+          :show-favourite="false"
+          selectable
+          :selected="selectedId === item.id"
+          @toggle-select="emit('select', item)"
+        >
+          <template v-if="$slots.placeholder" #placeholder><slot name="placeholder" /></template>
+        </ResourceCard>
+
+        <template #footer>
+          <ListPagination
+            v-if="data && data.totalPages > 1"
+            :page="page"
+            :total="data.total"
+            :items-per-page="pageSize"
+            @update:page="goToPage"
+          />
+        </template>
+      </ResourceList>
+    </div>
   </div>
 </template>

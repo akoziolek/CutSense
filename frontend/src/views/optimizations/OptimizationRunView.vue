@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, computed, onMounted } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
@@ -72,10 +72,6 @@ const {
   noun: 'optimization',
   redirectTo: '/optimizations',
   getId: () => String(optimization.value?.id ?? ''),
-})
-
-onMounted(() => {
-  useOptimizationAddingStore().reset()
 })
 
 const {
@@ -208,6 +204,7 @@ const openSave = () => {
 const handleSave = async (name: string) => {
   const id = await saveOptimization(name)
   if (id !== null) {
+    useOptimizationAddingStore().reset()
     isSaveOpen.value = false
     await router.replace({ name: 'OptimizationDetails', params: { id } })
   }

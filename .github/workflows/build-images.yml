@@ -1,7 +1,7 @@
 name: build-images
 on:
   push:
-    branches: [main]
+    branches: [ZTO-426-multi-fabric-optimization]
     paths:
       - 'backend/**'
       - 'shapes-engine/**'

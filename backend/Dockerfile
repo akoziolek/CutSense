@@ -36,6 +36,7 @@ COPY --from=builder --chown=node:node /app/node_modules ./node_modules/
 COPY --from=builder --chown=node:node /app/dist ./dist/
 COPY --from=builder --chown=node:node /app/drizzle.config.ts ./
 COPY --from=builder --chown=node:node /app/drizzle ./drizzle
+COPY --from=builder --chown=node:node /app/assets ./assets
 
 USER node
 

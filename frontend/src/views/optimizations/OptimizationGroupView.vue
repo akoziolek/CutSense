@@ -4,6 +4,8 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { localizedText } from '@/utils/localizedText'
+import { validateAllPiecesPlacement } from '@/utils/geometry'
+import { toast } from 'vue-sonner'
 import {
   Download,
   FileText,
@@ -34,6 +36,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import AppImage from '@/components/common/AppImage.vue'
+import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -79,6 +82,11 @@ const {
   isRenaming,
   renameError,
   downloadingKey,
+  canUndo,
+  canRedo,
+  movePlacement,
+  undoPlacement,
+  redoPlacement,
   fetchAll,
   saveAll,
   rename,
@@ -99,6 +107,10 @@ const isDownloadingAll = ref(false)
 
 const downloadAllPdfs = async (format: 'a4' | 'actual') => {
   if (isDownloadingAll.value || downloadingKey.value !== null) return
+  if (isLayoutIncomplete.value) {
+    toast.warning(t('optimizations.incompleteLayoutWarning'))
+    return
+  }
 
   isDownloadingAll.value = true
   try {
@@ -128,6 +140,62 @@ const {
 })
 
 const layouts = computed(() => items.value.map(toPreviewLayout))
+
+const isLayoutIncomplete = computed(() =>
+  layouts.value.some((layout, index) => {
+    const opt = items.value[index]
+    if (!opt || opt.isSaved) return false
+    if (layout.pieces.length === 0 || layout.fabricBoundary.length < 3) return false
+    return validateAllPiecesPlacement({
+      piecesPoints: layout.pieces.map((piece) => piece.points),
+      fabricBoundary: layout.fabricBoundary,
+      totalAllowanceMm: opt.seamAllowanceMm + opt.cuttingAllowanceMm,
+    }).some((result) => !result.valid)
+  }),
+)
+
+const blockedActionTooltip = computed(() => {
+  if (!isLayoutIncomplete.value) return undefined
+
+  let outOfBoundsCount = 0
+  let overlapCount = 0
+  layouts.value.forEach((layout, index) => {
+    const opt = items.value[index]
+    if (!opt || opt.isSaved || layout.pieces.length === 0) return
+    const validations = validateAllPiecesPlacement({
+      piecesPoints: layout.pieces.map((piece) => piece.points),
+      fabricBoundary: layout.fabricBoundary,
+      totalAllowanceMm: opt.seamAllowanceMm + opt.cuttingAllowanceMm,
+    })
+    for (const result of validations) {
+      if (!result.valid) {
+        if (result.reason === 'out_of_bounds') outOfBoundsCount++
+        else overlapCount++
+      }
+    }
+  })
+
+  const parts: string[] = []
+  if (outOfBoundsCount > 0) {
+    parts.push(t('optimizations.blockedOutOfBounds', { count: outOfBoundsCount }))
+  }
+  if (overlapCount > 0) {
+    parts.push(t('optimizations.blockedOverlap', { count: overlapCount }))
+  }
+  return t('optimizations.incompleteLayoutTooltip', { reasons: parts.join(', ') })
+})
+
+const handleMovePiece = async (
+  itemIndex: number,
+  payload: { index: number; deltaXMm: number; deltaYMm: number },
+) => {
+  const current = items.value[itemIndex]?.placements[payload.index]
+  if (!current || items.value[itemIndex]?.isSaved) return
+
+  const nextX = Number((current.x + payload.deltaXMm).toFixed(3))
+  const nextY = Number((current.y + payload.deltaYMm).toFixed(3))
+  await movePlacement(itemIndex, payload.index, nextX, nextY)
+}
 
 const formatAreaM2 = (mm2: number) => `${(mm2 / 1_000_000).toFixed(2).replace('.', ',')} m²`
 const fabricWidthMm = (o: OptimizationView) =>
@@ -187,73 +255,109 @@ watch(
         </span>
         <template #actions>
           <div class="flex flex-wrap items-center justify-end gap-2.5 font-inter">
-            <DropdownMenu v-if="items.some((optimization) => optimization.wasSuccessful)">
-              <DropdownMenuTrigger as-child>
-                <Button
-                  variant="outline"
-                  class="h-9 gap-2 rounded-lg border border-foreground bg-background px-4 font-medium text-foreground shadow-2xs hover:bg-muted/20"
-                  :disabled="isDownloadingAll || downloadingKey !== null"
+            <TooltipProvider v-if="items.some((optimization) => optimization.wasSuccessful)">
+              <Tooltip :disabled="!isLayoutIncomplete">
+                <TooltipTrigger as-child>
+                  <span class="inline-flex">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger as-child>
+                        <Button
+                          variant="outline"
+                          class="h-9 gap-2 rounded-lg border border-foreground bg-background px-4 font-medium text-foreground shadow-2xs hover:bg-muted/20"
+                          :disabled="isDownloadingAll || downloadingKey !== null || isLayoutIncomplete"
+                        >
+                          <Loader2
+                            v-if="isDownloadingAll || downloadingKey !== null"
+                            class="h-4 w-4 animate-spin"
+                          />
+                          <Download v-else class="h-4.5 w-4.5" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        align="end"
+                        class="w-64 max-w-[calc(100vw-2rem)] border border-foreground/30 p-1.5 shadow-md sm:w-72"
+                      >
+                        <DropdownMenuItem
+                          class="cursor-pointer items-start gap-2.5 rounded-md p-2.5"
+                          :disabled="isLayoutIncomplete"
+                          @select="downloadAllPdfs('a4')"
+                        >
+                          <FileText class="mt-0.5 h-4 w-4 shrink-0" />
+                          <div class="flex flex-col gap-0.5">
+                            <span class="font-medium leading-tight">
+                              {{ t('optimizations.downloadPdfA4') }}
+                            </span>
+                            <span class="text-xs leading-snug text-muted-foreground">
+                              {{ t('optimizations.downloadPdfA4Description') }}
+                            </span>
+                          </div>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          class="cursor-pointer items-start gap-2.5 rounded-md p-2.5"
+                          :disabled="isLayoutIncomplete"
+                          @select="downloadAllPdfs('actual')"
+                        >
+                          <Maximize2 class="mt-0.5 h-4 w-4 shrink-0" />
+                          <div class="flex flex-col gap-0.5">
+                            <span class="font-medium leading-tight">
+                              {{ t('optimizations.downloadPdfActual') }}
+                            </span>
+                            <span class="text-xs leading-snug text-muted-foreground">
+                              {{ t('optimizations.downloadPdfActualDescription') }}
+                            </span>
+                          </div>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent
+                  v-if="isLayoutIncomplete && blockedActionTooltip"
+                  side="bottom"
+                  align="end"
+                  class="w-64 border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md"
                 >
-                  <Loader2
-                    v-if="isDownloadingAll || downloadingKey !== null"
-                    class="h-4 w-4 animate-spin"
-                  />
-                  <Download v-else class="h-4.5 w-4.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                class="w-64 max-w-[calc(100vw-2rem)] border border-foreground/30 p-1.5 shadow-md sm:w-72"
-              >
-                <DropdownMenuItem
-                  class="cursor-pointer items-start gap-2.5 rounded-md p-2.5"
-                  @select="downloadAllPdfs('a4')"
-                >
-                  <FileText class="mt-0.5 h-4 w-4 shrink-0" />
-                  <div class="flex flex-col gap-0.5">
-                    <span class="font-medium leading-tight">
-                      {{ t('optimizations.downloadPdfA4') }}
-                    </span>
-                    <span class="text-xs leading-snug text-muted-foreground">
-                      {{ t('optimizations.downloadPdfA4Description') }}
-                    </span>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  class="cursor-pointer items-start gap-2.5 rounded-md p-2.5"
-                  @select="downloadAllPdfs('actual')"
-                >
-                  <Maximize2 class="mt-0.5 h-4 w-4 shrink-0" />
-                  <div class="flex flex-col gap-0.5">
-                    <span class="font-medium leading-tight">
-                      {{ t('optimizations.downloadPdfActual') }}
-                    </span>
-                    <span class="text-xs leading-snug text-muted-foreground">
-                      {{ t('optimizations.downloadPdfActualDescription') }}
-                    </span>
-                  </div>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  {{ blockedActionTooltip }}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
 
             <template v-if="items.length && totals.wasSuccessful && !isSavedGroup && !allSaved">
-              <Button
-                v-if="auth.user"
-                class="h-9 cursor-pointer gap-2 rounded-lg border-foreground bg-brand-pink/50 px-4 font-medium text-foreground shadow-2xs hover:bg-brand-pink/80"
-                @click="isSaveOpen = true"
-              >
-                <Save class="h-4.5 w-4.5" />
-                Save
-              </Button>
-              <Button
-                v-else
-                variant="outline"
-                class="h-9 gap-2 rounded-lg border border-foreground px-4 font-medium"
-                @click="login(route.fullPath)"
-              >
-                <LogIn class="h-4.5 w-4.5" />
-                {{ t('optimizations.signInToSave') }}
-              </Button>
+              <TooltipProvider>
+                <Tooltip :disabled="!isLayoutIncomplete">
+                  <TooltipTrigger as-child>
+                    <span class="inline-flex">
+                      <Button
+                        v-if="auth.user"
+                        class="h-9 cursor-pointer gap-2 rounded-lg border-foreground bg-brand-pink/50 px-4 font-medium text-foreground shadow-2xs hover:bg-brand-pink/80"
+                        :disabled="isLayoutIncomplete"
+                        @click="isSaveOpen = true"
+                      >
+                        <Save class="h-4.5 w-4.5" />
+                        Save
+                      </Button>
+                      <Button
+                        v-else
+                        variant="outline"
+                        class="h-9 gap-2 rounded-lg border border-foreground px-4 font-medium"
+                        :disabled="isLayoutIncomplete"
+                        @click="login(route.fullPath)"
+                      >
+                        <LogIn class="h-4.5 w-4.5" />
+                        {{ t('optimizations.signInToSave') }}
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent
+                    v-if="isLayoutIncomplete && blockedActionTooltip"
+                    side="bottom"
+                    align="end"
+                    class="w-64 border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md"
+                  >
+                    {{ blockedActionTooltip }}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </template>
 
             <DetailsActions
@@ -331,7 +435,7 @@ watch(
                 :value="String(i)"
                 :aria-label="fabricTitle(o, i)"
                 :title="fabricTitle(o, i)"
-                class="h-11 min-h-0 w-56 flex-none shrink-0 justify-start gap-2.5 overflow-hidden rounded-lg border border-border/30 bg-muted/20 p-0 text-left text-foreground hover:bg-muted/40 data-[state=active]:border-brand-violet data-[state=active]:!bg-brand-violet/40 data-[state=active]:font-semibold data-[state=active]:text-foreground"
+                class="h-11 min-h-0 w-56 flex-none shrink-0 justify-start gap-2.5 overflow-hidden rounded-lg border border-border/30 bg-muted/20 p-0 text-left text-foreground transition-colors hover:bg-muted/40 data-[state=active]:border-foreground/25 data-[state=active]:!bg-brand-violet/40 data-[state=active]:font-semibold data-[state=active]:text-foreground"
                 :class="isFabricSidebarCollapsed ? 'lg:w-11' : 'lg:w-full'"
               >
               <div
@@ -372,7 +476,10 @@ watch(
                   <span class="block truncate text-xs font-semibold leading-tight">
                     {{ fabricTitle(o, i) }}
                   </span>
-                  <span class="block truncate text-[10px] font-mono leading-tight text-muted-foreground">
+                  <span
+                    v-if="!o.fabric.fabricId"
+                    class="block truncate text-[10px] font-mono leading-tight text-muted-foreground"
+                  >
                     {{ fabricWidthMm(o) }} × {{ fabricLengthMm(o) }} mm
                   </span>
                 </span>
@@ -408,6 +515,9 @@ watch(
                       <OptimizationPreview
                         :key="`${i}-${isFabricSidebarCollapsed}`"
                         v-model:is-expanded="isExpanded"
+                        :editable="!o.isSaved"
+                        :can-undo="canUndo(i).value"
+                        :can-redo="canRedo(i).value"
                         :fabric-shape="layouts[i]!.fabricBoundary"
                         :pieces="layouts[i]!.pieces"
                         :coordinate-origin-mm="layouts[i]!.coordinateOriginMm"
@@ -418,6 +528,9 @@ watch(
                         :photo-url="o.fabric.pictureUrl ?? null"
                         :photo-width-mm="o.fabric.imageWidthMm ?? null"
                         :photo-height-mm="o.fabric.imageHeightMm ?? null"
+                        @move-piece="handleMovePiece(i, $event)"
+                        @undo="undoPlacement(i)"
+                        @redo="redoPlacement(i)"
                       />
                     </div>
                   </div>

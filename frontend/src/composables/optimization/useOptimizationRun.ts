@@ -1,10 +1,11 @@
-import { ref, toRaw, type ComputedRef, computed } from 'vue'
+import { ref, type ComputedRef, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { api, ApiError, apiBlob } from '@/api/client'
 import type { OptimizationView } from '@/types/optimization'
 import { useSpatialHistory } from '@/composables/spatial/useSpatialHistory'
 import { validateAllPiecesPlacement } from '@/utils/geometry'
+import { syncOptimizationPlacement } from './syncOptimizationPlacement'
 
 export function useOptimizationRun(
   isSavedRoute: ComputedRef<boolean>,
@@ -134,48 +135,31 @@ export function useOptimizationRun(
     const target = opt.placements[index]
     if (!target) return Promise.resolve(false)
 
-    const previous = structuredClone(toRaw(opt))
-    const dx = x - target.x
-    const dy = y - target.y
-
-    target.x = x
-    target.y = y
-    target.polygon = target.polygon.map((pt) => ({
-      x: pt.x + dx,
-      y: pt.y + dy,
-    }))
-
     const isValid = !isLayoutIncomplete.value
-    if (!isValid) {
-      opt.stats = null
-    }
 
     const revision = ++syncRevision
     const runId = resourceId.value
 
     const task = placementSyncQueue.then(async () => {
-      try {
-        const updated = await api<OptimizationView>(
-          `/optimizations/runs/${encodeURIComponent(runId)}/placements`,
-          {
-            method: 'PATCH',
-            body: JSON.stringify({
-              placements: [{ index, x, y }],
-              isValid,
-            }),
-          },
-        )
+      const result = await syncOptimizationPlacement({
+        optimization: opt,
+        runId,
+        index,
+        x,
+        y,
+        isValid,
+      })
+      if (result.ok) {
         if (optimization.value && revision === syncRevision) {
-          optimization.value.stats = updated.stats
+          optimization.value.stats = result.updated?.stats ?? null
         }
         return true
-      } catch (e) {
-        if (revision === syncRevision) {
-          optimization.value = previous
-        }
-        toast.error(e instanceof ApiError ? e.body.message : t('optimizations.updateFailed'))
-        return false
       }
+      if (revision === syncRevision) optimization.value = result.previous
+      toast.error(
+        result.error instanceof ApiError ? result.error.body.message : t('optimizations.updateFailed'),
+      )
+      return false
     })
 
     placementSyncQueue = task.then(() => undefined)

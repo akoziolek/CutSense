@@ -66,7 +66,7 @@ import { PatternRatingDto, SetRatingDto } from './dto/pattern-rating.dto.js';
 @Controller('patterns')
 @ApiTags('Patterns')
 export class PatternController {
-  private readonly MAX_PATTERN_PHOTO_SIZE = 10 * 1024 * 1024;
+  private readonly MAX_PATTERN_PHOTO_SIZE = 5 * 1024 * 1024;
   constructor(private readonly patternsService: PatternsService) {}
 
   @Get()
@@ -195,8 +195,8 @@ export class PatternController {
   @ApiCookieAuth('session')
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(
-    FilesInterceptor('photos', 20, {
-      limits: { fileSize: 10 * 1024 * 1024, files: 20 },
+    FilesInterceptor('photos', 10, {
+      limits: { fileSize: 5 * 1024 * 1024, files: 10 },
     }),
   )
   @ApiConsumes('multipart/form-data')
@@ -222,6 +222,7 @@ export class PatternController {
   ): Promise<PatternResponseDto> {
     const uploadedPhotos = photos ?? [];
     if (
+      uploadedPhotos.length > 10 ||
       uploadedPhotos.some(
         (photo) =>
           photo.size > this.MAX_PATTERN_PHOTO_SIZE ||
@@ -229,7 +230,7 @@ export class PatternController {
       )
     ) {
       throw new RequestValidationException(
-        'Pattern photos must be PNG, JPG, or WEBP images no larger than 10 MB.',
+        'A pattern can contain at most 10 photos. Pattern photos must be PNG, JPG, or WEBP images no larger than 5 MB.',
       );
     }
 

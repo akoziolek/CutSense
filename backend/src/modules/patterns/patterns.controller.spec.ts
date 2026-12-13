@@ -109,10 +109,10 @@ describe('PatternController', () => {
     expect(service.deletePatterns).toHaveBeenCalledWith([1, 2], 3);
   });
 
-  it('rejects createPattern when any photo exceeds 10 MB or has an invalid mimetype', async () => {
+  it('rejects createPattern when any photo exceeds 5 MB or has an invalid mimetype', async () => {
     const dto = { name: 'Shirt' } as CreatePatternDto;
     const oversized = [
-      { originalname: 'big.png', mimetype: 'image/png', size: 10 * 1024 * 1024 + 1 },
+      { originalname: 'big.png', mimetype: 'image/png', size: 5 * 1024 * 1024 + 1 },
     ] as Express.Multer.File[];
     const badMime = [
       { originalname: 'anim.gif', mimetype: 'image/gif', size: 512 },

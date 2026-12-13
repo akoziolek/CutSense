@@ -90,6 +90,17 @@ describe('CreatePatternDto (ValidationPipe)', () => {
     ['tag > 20 chars', { tags: JSON.stringify(['a'.repeat(21)]) }],
     ['empty images array', { images: JSON.stringify([]) }],
     [
+      'too many images (> 10)',
+      {
+        images: JSON.stringify(
+          Array.from({ length: 11 }, () => ({
+            imageWidthMm: 800,
+            imageHeightMm: 600,
+          })),
+        ),
+      },
+    ],
+    [
       'non-positive image dimension',
       { images: JSON.stringify([{ imageWidthMm: 0, imageHeightMm: 100 }]) },
     ],

@@ -15,4 +15,4 @@ export const MAX_FABRIC_SIDE_MM = 100_000;
 export const MAX_PIECE_COPIES = 99;
 export const MAX_TOTAL_COPIES = 500;
 
-export const MAX_FABRICS = 40;
+export const MAX_FABRICS = 10;

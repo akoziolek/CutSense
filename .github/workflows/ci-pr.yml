@@ -4,6 +4,10 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -11,6 +15,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
       shapes: ${{ steps.filter.outputs.shapes }}
+      compose: ${{ steps.filter.outputs.compose }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -23,6 +28,9 @@ jobs:
               - 'frontend/**'
             shapes:
               - 'shapes-engine/**'
+            compose:
+              - 'docker-compose*.yml'
+              - 'docker-compose*.yaml'
 
   test-backend:
     needs: changes
@@ -87,7 +95,7 @@ jobs:
       always() &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled') &&
-      (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true')
+      (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true' || needs.changes.outputs.shapes == 'true' || needs.changes.outputs.compose == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -112,10 +120,10 @@ jobs:
           SHAPES_ENGINE_URL: http://shapes-engine:8000
           INTERNAL_API_KEY: test-internal-key
         run: |
-          docker compose -f docker-compose.yaml -f docker-compose.ci.yml up -d --build --wait
+          docker compose -f docker-compose.yaml -f docker-compose.ci.yaml up -d --build --wait
       - name: Run Cypress E2E tests
         run: |
-          docker compose -f docker-compose.yaml -f docker-compose.ci.yml run --rm cypress
+          docker compose -f docker-compose.yaml -f docker-compose.ci.yaml run --rm cypress
       - name: Upload Cypress screenshots/videos on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -126,4 +134,4 @@ jobs:
             frontend/cypress/videos
       - name: Tear down stack
         if: always()
-        run: docker compose -f docker-compose.yaml -f docker-compose.ci.yml down -v
+        run: docker compose -f docker-compose.yaml -f docker-compose.ci.yaml down -v

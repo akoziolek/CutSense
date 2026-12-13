@@ -9,6 +9,10 @@ COPY . .
 EXPOSE 5173
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
+FROM base AS test
+COPY . .
+CMD ["sh", "-c", "npm run type-check && npx vitest run"]
+
 # build static production bundle
 FROM base AS build
 COPY . .

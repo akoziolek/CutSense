@@ -136,6 +136,32 @@ describe('optimization adding store draft', () => {
     expect(store.elementsValid).toBe(false)
   })
 
+  it('unassigns pieces and removes the unused fabric from the pool', () => {
+    const store = useOptimizationAddingStore()
+    store.initPieces(12, [
+      {
+        id: 21,
+        patternImageId: 12,
+        points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
+        normalCount: 1,
+        mirroredCount: 0,
+      },
+    ])
+
+    const pieceKey = store.pieces[0]!.key
+    const fabricKey = store.addCustomFabric('100', '150', 0)
+    store.assignPieces([pieceKey], fabricKey)
+
+    expect(store.pieces[0]?.fabricKey).toBe(fabricKey)
+    expect(store.fabricPool).toHaveLength(1)
+
+    store.assignPieces([pieceKey], null)
+
+    expect(store.pieces[0]?.fabricKey).toBeNull()
+    expect(store.fabricPool).toHaveLength(0)
+    expect(store.piecesAssigned).toBe(false)
+  })
+
   it('blocks more than 500 total element copies', () => {
     const store = useOptimizationAddingStore()
     store.initPieces(12, [

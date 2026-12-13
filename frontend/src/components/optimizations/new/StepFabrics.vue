@@ -40,7 +40,6 @@ const { state } = useAuth()
 const { t } = useI18n()
 const isLoggedIn = computed(() => state.user !== null)
 const { patternPieces, patternDetails, load, loadError: patternLoadError } = useOptimizationSetup()
-onMounted(load)
 
 const previewsById = computed(() => {
   if (!patternDetails.value) return new Map()
@@ -87,12 +86,28 @@ const previewsById = computed(() => {
 
 // ---------- 1. pieces ----------
 const selected = ref<string[]>([])
+const activeFabricKey = ref<string | null>(null)
 const hasSelection = computed(() => selected.value.length > 0)
 const isSelected = (key: string) => selected.value.includes(key)
-const toggle = (key: string) =>
-  (selected.value = isSelected(key)
+const toggle = (key: string) => {
+  if (activeFabricKey.value) {
+    const piece = store.pieces.find((item) => item.key === key)
+    if (!piece) return
+    const fabricKey = activeFabricKey.value
+    store.assignPieces([key], piece.fabricKey === fabricKey ? null : fabricKey)
+    if (!store.fabricPool.some((fabric) => fabric.key === fabricKey)) {
+      activeFabricKey.value = null
+    }
+    return
+  }
+  selected.value = isSelected(key)
     ? selected.value.filter((k) => k !== key)
-    : [...selected.value, key])
+    : [...selected.value, key]
+}
+const selectFabric = (fabricKey: string) => {
+  activeFabricKey.value = activeFabricKey.value === fabricKey ? null : fabricKey
+  if (activeFabricKey.value) clearSelection()
+}
 const activePieces = computed(() =>
   store.pieces.filter((p) => p.normalCount + p.mirroredCount > 0),
 )
@@ -100,15 +115,57 @@ const selectAll = () => (selected.value = activePieces.value.map((p) => p.key))
 const selectUnassigned = () =>
   (selected.value = activePieces.value.filter((p) => !p.fabricKey).map((p) => p.key))
 const clearSelection = () => (selected.value = [])
-const selectGroup = (keys: string[]) => {
-  const allGroupSelected =
-    keys.length > 0 && keys.length === selected.value.length && keys.every((k) => isSelected(k))
-  selected.value = allGroupSelected ? [] : [...keys]
+const handleOutsidePointerDown = (event: PointerEvent) => {
+  if (fabricDialogOpen.value) return
+  const target = event.target
+  if (!(target instanceof Element)) {
+    clearSelection()
+    activeFabricKey.value = null
+    return
+  }
+  if (target.closest('[data-fabric-piece-card], [data-fabric-groups-panel]')) return
+  clearSelection()
+  activeFabricKey.value = null
 }
+
+onMounted(() => {
+  void load()
+  document.addEventListener('pointerdown', handleOutsidePointerDown)
+})
 
 const unassignedCount = computed(
   () => activePieces.value.filter((p) => !p.fabricKey).length,
 )
+const assignedSelectedCount = computed(
+  () => {
+    if (activeFabricKey.value) {
+      return store.piecesPerFabric.get(activeFabricKey.value)?.length ?? 0
+    }
+    return activePieces.value.filter((p) => isSelected(p.key) && p.fabricKey !== null).length
+  },
+)
+const unassignSelected = () => {
+  if (activeFabricKey.value) {
+    unassignFabric(activeFabricKey.value)
+    return
+  }
+  store.assignPieces(
+    selected.value.filter((key) =>
+      activePieces.value.some((piece) => piece.key === key && piece.fabricKey !== null),
+    ),
+    null,
+  )
+}
+const unassignFabric = (fabricKey: string) => {
+  store.assignPieces(store.piecesPerFabric.get(fabricKey) ?? [], null)
+  if (activeFabricKey.value === fabricKey) activeFabricKey.value = null
+}
+const unassignPiece = (pieceKey: string) => {
+  store.assignPieces([pieceKey], null)
+  if (activeFabricKey.value && !store.fabricPool.some((fabric) => fabric.key === activeFabricKey.value)) {
+    activeFabricKey.value = null
+  }
+}
 
 const labelOfFabric = (fabricKey: string | null) => {
   const fabric = store.fabricPool.find((f) => f.key === fabricKey)
@@ -132,6 +189,7 @@ const fabricPillClass = (fabricKey: string | null) => {
 const assign = (fabricKey: string) => {
   store.assignPieces(selected.value, fabricKey)
   clearSelection()
+  activeFabricKey.value = fabricKey
 }
 
 const size = reactive({ width: '', height: '' })
@@ -164,7 +222,10 @@ const customPreview = computed(() => {
   return { w, h }
 })
 const canAddCustom = computed(
-  () => hasSelection.value && isValidFabricSideCm(size.width) && isValidFabricSideCm(size.height),
+  () =>
+    hasSelection.value &&
+    isValidFabricSideCm(size.width) &&
+    isValidFabricSideCm(size.height),
 )
 const assignCustom = () => {
   if (!canAddCustom.value) return
@@ -211,7 +272,10 @@ const assignLibrary = () => {
   libraryPick.value = null
   closeFabricDialog()
 }
-onBeforeUnmount(clearFabricDialogCloseTimer)
+onBeforeUnmount(() => {
+  clearFabricDialogCloseTimer()
+  document.removeEventListener('pointerdown', handleOutsidePointerDown)
+})
 const handleLibraryEnter = (event: KeyboardEvent) => {
   if (fabricDialogView.value !== 'library') return
   const target = event.target instanceof HTMLElement ? event.target : null
@@ -303,8 +367,16 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
             :mirrored-count="item.piece.mirroredCount"
             :fabric-label="labelOfFabric(item.piece.fabricKey)"
             :fabric-pill-class="fabricPillClass(item.piece.fabricKey)"
-            :selected="isSelected(item.piece.key)"
+            :selected="
+              activeFabricKey
+                ? item.piece.fabricKey === activeFabricKey
+                : isSelected(item.piece.key)
+            "
+            :active-fabric-match="
+              activeFabricKey !== null && item.piece.fabricKey === activeFabricKey
+            "
             @toggle="toggle(item.piece.key)"
+            @unassign="unassignPiece(item.piece.key)"
           />
         </div>
         <p v-if="patternLoadError" class="text-xs text-destructive" role="alert">
@@ -315,8 +387,12 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
       <FabricGroupsPanel
         class="lg:col-start-2 lg:row-start-2"
         :can-add-fabric="hasSelection"
-        @select-group="selectGroup"
+        :can-unassign-selected="assignedSelectedCount > 0"
+        :active-fabric-key="activeFabricKey"
+        @select-fabric="selectFabric"
         @add-fabric="openFabricDialog"
+        @unassign-selected="unassignSelected"
+        @unassign-fabric="unassignFabric"
       />
     </section>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { X } from 'lucide-vue-next'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -21,9 +22,13 @@ const props = defineProps<{
   fabricLabel?: string
   fabricPillClass?: string
   selected: boolean
+  activeFabricMatch?: boolean
 }>()
 
-const emit = defineEmits<{ (e: 'toggle'): void }>()
+const emit = defineEmits<{
+  (e: 'toggle'): void
+  (e: 'unassign'): void
+}>()
 const { t } = useI18n()
 
 const shape = computed(() => {
@@ -49,6 +54,7 @@ const shape = computed(() => {
 
 <template>
   <div
+    data-fabric-piece-card
     role="button"
     tabindex="0"
     class="group block w-full cursor-pointer rounded-xl text-left focus-visible:outline-none"
@@ -62,6 +68,8 @@ const shape = computed(() => {
       :class="
         selected
           ? 'ml-1 border-2 !border-primary shadow-lg'
+          : activeFabricMatch
+            ? 'border-2 !border-primary bg-primary/5 shadow-md'
           : 'border-muted shadow-xs hover:shadow-md'
       "
     >
@@ -73,6 +81,7 @@ const shape = computed(() => {
         <PatternPiecePreview
           v-if="preview"
           fill
+          :interactive="false"
           :image-url="preview.imageUrl"
           :points="preview.points"
           :shape-index="preview.shapeIndex"
@@ -105,10 +114,21 @@ const shape = computed(() => {
         <Badge
           v-if="fabricLabel"
           variant="secondary"
-          class="max-w-full truncate rounded-md font-normal"
+          class="max-w-full gap-1 rounded-md pr-1 font-normal"
           :class="fabricPillClass"
         >
-          {{ fabricLabel }}
+          <span class="truncate">{{ fabricLabel }}</span>
+          <button
+            type="button"
+            class="grid size-4 shrink-0 cursor-pointer place-items-center rounded-sm transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            :title="t('optimizations.unassign')"
+            :aria-label="`${t('optimizations.unassign')}: ${fabricLabel}`"
+            @click.stop.prevent="emit('unassign')"
+            @keydown.enter.stop.prevent="emit('unassign')"
+            @keydown.space.stop.prevent="emit('unassign')"
+          >
+            <X class="size-3" />
+          </button>
         </Badge>
         <Badge
           v-else

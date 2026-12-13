@@ -125,7 +125,7 @@
     "details": {
       "description": "Description",
       "noDescription": "No description yet.",
-      "addFabricDetails": "Add fabric details or instructions.",
+      "addDetails": "Add details or instructions.",
       "noTags": "No tags yet.",
       "addTags": "Add them to make filtering easier.",
       "tags": "Tags",

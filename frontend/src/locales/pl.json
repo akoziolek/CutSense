@@ -118,7 +118,7 @@
     "details": {
       "description": "Opis",
       "noDescription": "Brak opisu.",
-      "addFabricDetails": "Dodaj szczegóły tkaniny lub instrukcje.",
+      "addDetails": "Dodaj szczegóły lub instrukcje.",
       "noTags": "Brak tagów.",
       "addTags": "Dodaj tagi, aby ułatwić filtrowanie.",
       "tags": "Tagi",
@@ -376,7 +376,7 @@
     "savedToast": "Dodano wykrój",
     "saveErrorToast": "Nie udało się zapisać wykroju"
   },
-  "optimizations": { 
+  "optimizations": {
     "fabricSelectionDescription": "Zaznacz elementy, które zostaną wycięte z tej samej tkaniny, a następnie wybierz tkaninę. Powtórz dla pozostałych elementów. Każda tkanina ma własny układ.",
     "selectPieces": "Zaznacz elementy",
     "selectedAndUnassigned": "Zaznaczono: {selected} · bez tkaniny: {unassigned}",

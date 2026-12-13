@@ -370,6 +370,9 @@ watch(
       noun="pattern"
       :ids="selectedIds"
       :visible="showTrash"
+      :confirm-title="(count) => t(count === 1 ? 'patterns.deleteManyTitleSingular' : 'patterns.deleteManyTitlePlural', { count })"
+      :success-title="t('patterns.deletedMany')"
+      :success-description="(count) => t('patterns.deletedManyDescription', { count })"
       @cancelled="stopSelecting"
       @finished="onBulkDeleted"
     />

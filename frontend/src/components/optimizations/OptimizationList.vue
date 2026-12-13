@@ -511,6 +511,8 @@ const handleRename = async (name: string) => {
       noun="optimization"
       :ids="selectedIds"
       :visible="showTrash"
+      :confirm-title="(count) => t(count === 1 ? 'optimizations.list.deleteManyTitleSingular' : 'optimizations.list.deleteManyTitlePlural', { count })"
+      :success-title="t('optimizations.list.deletedMany')"
       :description="t('optimizations.list.deleteDescription')"
       :success-description="(count: number) => t('optimizations.list.bulkDeleted', { count })"
       @cancelled="stopSelecting"

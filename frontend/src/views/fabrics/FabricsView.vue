@@ -371,6 +371,9 @@ const noSpinner =
       noun="fabric"
       :ids="selectedIds"
       :visible="showTrash"
+      :confirm-title="(count) => t(count === 1 ? 'fabrics.deleteManyTitleSingular' : 'fabrics.deleteManyTitlePlural', { count })"
+      :success-title="t('fabrics.deletedMany')"
+      :success-description="(count) => t('fabrics.deletedManyDescription', { count })"
       @cancelled="stopSelecting"
       @finished="onBulkDeleted"
     />

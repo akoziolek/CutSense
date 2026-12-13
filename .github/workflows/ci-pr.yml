@@ -105,6 +105,7 @@ jobs:
       MIGRATOR_PASSWORD: migratorpassword
       RUNTIME_USER: runtime
       RUNTIME_PASSWORD: runtimepassword
+      RUNTIME_DATABASE_URL: postgres://runtime:runtimepassword@db:5432/cutsense_test
       S3_BUCKET_NAME: cutsense-bucket
       S3_REGION: eu-west-1
       S3_ENDPOINT: http://s3:4566
@@ -117,6 +118,11 @@ jobs:
       SHAPES_ENGINE_URL: http://shapes-engine:8000
       INTERNAL_API_KEY: test-internal-key
       LOCALSTACK_AUTH_TOKEN: ${{ secrets.LOCALSTACK_AUTH_TOKEN }}
+      GOOGLE_CLIENT_ID: test-google-client-id
+      GOOGLE_CLIENT_SECRET: test-google-client-secret
+      GOOGLE_CALLBACK_URL: http://localhost:3000/auth/google/callback
+      FRONTEND_URL: http://localhost:5173
+      JWT_SECRET: test-jwt-secret-key-min-32-chars
     steps:
       - uses: actions/checkout@v4
       - name: Start full stack with Docker Compose

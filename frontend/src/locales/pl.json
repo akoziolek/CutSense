@@ -503,6 +503,7 @@
     "pieceLabel": "Element #{number}{copy}",
     "pieceNeedsCopy": "Dodaj co najmniej jedną kopię lub usuń ten element.",
     "pieceCopyRangeError": "Wprowadź liczbę od {min} do {max}.",
+    "totalCopiesRangeError": "Maksymalnie zoptymalizować możesz {max} kopii elementów łącznie.",
     "placementOfPieces": "Rozmieszczenie elementów",
     "placementInfoLabel": "Informacje o podglądzie rozmieszczenia",
     "placementInfoEditable": "Przeciągaj elementy wykroju, aby poprawić ułożenie, przybliżaj kółkiem myszy i przełączaj naddatki, współrzędne oraz zdjęcie na pasku narzędzi.",

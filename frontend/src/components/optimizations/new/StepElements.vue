@@ -136,16 +136,14 @@ onMounted(load)
         v-model:cutting="store.cuttingAllowanceCm"
       />
     </div>
+    <p v-if="!store.totalCopiesValid" class="mt-4 text-sm text-destructive" role="alert">
+      {{ $t('optimizations.totalCopiesRangeError', { max: 500 }) }}
+    </p>
 
     <FormFloatingActions
       :cancel-label="$t('common.actions.cancel')"
       :next-label="$t('common.actions.next')"
-      :disabled="
-        isLoading ||
-        !!loadError ||
-        !store.elementsValid ||
-        !store.quantityFieldsValid
-      "
+      :disabled="isLoading || !!loadError || !store.elementsValid || !store.quantityFieldsValid"
       @cancel="emit('cancel')"
       @next="next"
     />

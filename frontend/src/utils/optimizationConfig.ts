@@ -3,6 +3,7 @@ export const MAX_FABRIC_SIDE_CM = 10_000
 export const MAX_SEAM_ALLOWANCE_CM = 20
 export const MAX_CUTTING_ALLOWANCE_CM = 50
 export const MAX_PIECE_COPIES = 99
+export const MAX_TOTAL_COPIES = 500
 
 export function parseCm(raw: string | number | null | undefined): number | null {
   if (raw === null || raw === undefined) return null

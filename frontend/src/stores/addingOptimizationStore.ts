@@ -13,6 +13,7 @@ import {
   MAX_CUTTING_ALLOWANCE_CM,
   MAX_SEAM_ALLOWANCE_CM,
   MAX_PIECE_COPIES,
+  MAX_TOTAL_COPIES,
   cmToMm,
   isValidAllowanceCm,
   parseCm,
@@ -198,12 +199,24 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
       ),
   )
 
+  const totalCopiesValid = computed(
+    () =>
+      pieces.value.reduce(
+        (sum, piece) => sum + piece.normalCount + piece.mirroredCount,
+        0,
+      ) <= MAX_TOTAL_COPIES,
+  )
+
   const quantityFieldsValid = computed(
     () => Object.keys(invalidPieceQuantityValues.value).length === 0,
   )
 
   const elementsValid = computed(
-    () => allowancesValid.value && piecesValid.value && quantityFieldsValid.value,
+    () =>
+      allowancesValid.value &&
+      piecesValid.value &&
+      quantityFieldsValid.value &&
+      totalCopiesValid.value,
   )
 
   const piecesAssigned = computed(
@@ -449,6 +462,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
     isSubmitted,
     allowancesValid,
     piecesValid,
+    totalCopiesValid,
     quantityFieldsValid,
     elementsValid,
     piecesAssigned,

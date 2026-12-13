@@ -136,6 +136,44 @@ describe('optimization adding store draft', () => {
     expect(store.elementsValid).toBe(false)
   })
 
+  it('blocks more than 500 total element copies', () => {
+    const store = useOptimizationAddingStore()
+    store.initPieces(12, [
+      {
+        id: 21,
+        patternImageId: 12,
+        points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
+        normalCount: 99,
+        mirroredCount: 99,
+      },
+      {
+        id: 22,
+        patternImageId: 12,
+        points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
+        normalCount: 99,
+        mirroredCount: 99,
+      },
+      {
+        id: 23,
+        patternImageId: 12,
+        points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
+        normalCount: 99,
+        mirroredCount: 99,
+      },
+    ])
+
+    expect(store.totalCopiesValid).toBe(false)
+    expect(store.elementsValid).toBe(false)
+
+    store.updatePiece(store.pieces[0]!.key, { normalCount: 99, mirroredCount: 99 })
+    store.updatePiece(store.pieces[1]!.key, { normalCount: 99, mirroredCount: 99 })
+    store.updatePiece(store.pieces[2]!.key, { normalCount: 99, mirroredCount: 5 })
+    expect(store.totalCopiesValid).toBe(true)
+
+    store.updatePiece(store.pieces[2]!.key, { mirroredCount: 6 })
+    expect(store.totalCopiesValid).toBe(false)
+  })
+
   it('restores an invalid element quantity after URL reload', async () => {
     storage.set(draftKey, {
       pattern: { id: 12, name: 'Jacket' },

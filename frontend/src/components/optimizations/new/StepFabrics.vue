@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Layers, Ruler } from 'lucide-vue-next'
 import type { Point2D } from '@/types/geometry'
@@ -166,24 +166,47 @@ const assignCustom = () => {
   assign(store.addCustomFabric(size.width, size.height, customGrainline.value))
   size.width = size.height = ''
   customGrainline.value = 0
-  fabricDialogView.value = null
+  closeFabricDialog()
 }
 
 const libraryPick = ref<SelectedItem | null>(null)
 const fabricDialogView = ref<'source' | 'custom' | 'library' | null>(null)
-const fabricDialogOpen = computed(() => fabricDialogView.value !== null)
+const fabricDialogOpen = ref(false)
+let fabricDialogCloseTimer: ReturnType<typeof setTimeout> | null = null
+const clearFabricDialogCloseTimer = () => {
+  if (fabricDialogCloseTimer) {
+    clearTimeout(fabricDialogCloseTimer)
+    fabricDialogCloseTimer = null
+  }
+}
+const closeFabricDialog = () => {
+  clearFabricDialogCloseTimer()
+  fabricDialogOpen.value = false
+  fabricDialogCloseTimer = setTimeout(() => {
+    fabricDialogView.value = null
+    fabricDialogCloseTimer = null
+  }, 200)
+}
 const openFabricDialog = () => {
-  if (hasSelection.value) fabricDialogView.value = 'source'
+  if (!hasSelection.value) return
+  clearFabricDialogCloseTimer()
+  fabricDialogView.value = isLoggedIn.value ? 'source' : 'custom'
+  fabricDialogOpen.value = true
 }
 const setFabricDialogOpen = (open: boolean) => {
-  if (!open) fabricDialogView.value = null
+  if (open) {
+    openFabricDialog()
+  } else {
+    closeFabricDialog()
+  }
 }
 const assignLibrary = () => {
   if (!libraryPick.value || !hasSelection.value) return
   assign(store.addLibraryFabric(libraryPick.value))
   libraryPick.value = null
-  fabricDialogView.value = null
+  closeFabricDialog()
 }
+onBeforeUnmount(clearFabricDialogCloseTimer)
 const handleLibraryEnter = (event: KeyboardEvent) => {
   if (fabricDialogView.value !== 'library') return
   const target = event.target instanceof HTMLElement ? event.target : null
@@ -333,7 +356,10 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
         <div v-if="fabricDialogView === 'source'" class="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
-            class="flex w-full min-w-0 flex-col justify-start space-y-3 rounded-md border border-muted bg-card p-4 text-left shadow-xs transition-colors hover:border-border hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+            :class="[
+              'flex w-full min-w-0 flex-col justify-start space-y-3 rounded-md border border-muted bg-card p-4 text-left shadow-xs transition-colors hover:border-border hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
+              !isLoggedIn ? 'sm:col-span-2' : '',
+            ]"
             @click="fabricDialogView = 'custom'"
           >
             <div

@@ -113,7 +113,7 @@ const shape = computed(() => {
         <Badge
           v-else
           variant="outline"
-          class="rounded-lg text-xs sm:text-sm font-semibold border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive"
+          class="rounded-md text-xs font-semibold border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive"
         >
           {{ t('optimizations.noFabric') }}
         </Badge>

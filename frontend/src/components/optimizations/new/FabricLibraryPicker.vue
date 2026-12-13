@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { Shirt } from 'lucide-vue-next'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import FilterSection from '@/components/common/FilterSection.vue'
 import ListFilterPopover from '@/components/common/ListFilterPopover.vue'
@@ -145,9 +144,6 @@ const getImage = (fabric: FabricListItem) => fabric.pictureUrl
       <p class="max-w-xs text-xs text-muted-foreground">
         {{ $t('optimizations.noFabricsDescription') }}
       </p>
-      <Button as-child size="sm" class="mt-2 rounded-lg">
-        <RouterLink :to="{ name: 'AddFabric' }">{{ $t('optimizations.addFirstFabric') }}</RouterLink>
-      </Button>
     </template>
   </SelectableResourceList>
 </template>

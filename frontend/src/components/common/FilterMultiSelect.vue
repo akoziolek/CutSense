@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, ChevronDown, Search, X } from 'lucide-vue-next'
 import { Badge } from '@/components/ui/badge'
@@ -19,6 +19,7 @@ const { t, locale } = useI18n()
 
 const query = ref('')
 const isOpen = ref(false)
+const listRef = ref<HTMLElement | null>(null)
 
 const visible = computed(() => {
   const q = query.value.trim().toLowerCase()
@@ -29,11 +30,18 @@ const visible = computed(() => {
 const selectedOptions = computed(() => props.options.filter((o) => selected.value.includes(o.id)))
 const showList = computed(() => isOpen.value || query.value.trim() !== '')
 
+watch(showList, async (open) => {
+  if (!open) return
+  await nextTick()
+  listRef.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+})
+
 const toggle = (id: number) => {
   selected.value = selected.value.includes(id)
     ? selected.value.filter((x) => x !== id)
     : [...selected.value, id]
 }
+
 const onFocusOut = (e: FocusEvent) => {
   const next = e.relatedTarget as Node | null
   if (!next || !(e.currentTarget as HTMLElement).contains(next)) isOpen.value = false
@@ -42,12 +50,12 @@ const onFocusOut = (e: FocusEvent) => {
 
 <template>
   <div class="space-y-2">
-    <div v-if="selectedOptions.length" class="flex flex-wrap gap-1.5">
+    <div v-if="selectedOptions.length" class="flex gap-1.5 overflow-x-auto">
       <Badge
         v-for="option in selectedOptions"
         :key="option.id"
         variant="secondary"
-        class="gap-1 rounded-md bg-brand-grey text-xs font-normal"
+        class="shrink-0 gap-1 rounded-md bg-brand-grey text-xs font-normal"
       >
         {{ localizedText(option.name, locale) }}
         <button
@@ -67,8 +75,15 @@ const onFocusOut = (e: FocusEvent) => {
 
     <div @focusin="isOpen = true" @focusout="onFocusOut">
       <div class="relative">
-        <Search class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-        <Input v-model="query" :placeholder="placeholder" class="h-8 pl-8 pr-14 text-xs" data-testid="tag-search" />
+        <Search
+          class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          v-model="query"
+          :placeholder="placeholder"
+          class="h-8 pl-8 pr-14 text-xs"
+          data-testid="tag-search"
+        />
         <div class="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
           <button
             v-if="query"
@@ -90,7 +105,8 @@ const onFocusOut = (e: FocusEvent) => {
 
       <ul
         v-if="showList"
-        class="mt-1 max-h-32 overflow-y-auto rounded-md border border-border bg-popover"
+        ref="listRef"
+        class="mt-1.5 max-h-[calc(3*2.25rem)] overflow-y-auto rounded-md border border-border bg-background/50"
         data-testid="tag-list"
       >
         <li v-for="option in visible" :key="option.id">
@@ -105,7 +121,9 @@ const onFocusOut = (e: FocusEvent) => {
           >
             <span class="truncate">{{ localizedText(option.name, locale) }}</span>
             <span class="flex shrink-0 items-center gap-1.5">
-              <span v-if="option.count !== undefined" class="text-muted-foreground">({{ option.count }})</span>
+              <span v-if="option.count !== undefined" class="text-muted-foreground"
+                >({{ option.count }})</span
+              >
               <Check v-if="selected.includes(option.id)" class="size-3.5" />
             </span>
           </button>

@@ -11,6 +11,11 @@ import {
   SEED_PATTERN_PIECES_BY_SHEET,
 } from '../data/patterns.data.js';
 
+const PLACEHOLDER_JPEG = Buffer.from(
+  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+  'base64',
+);
+
 export async function seedPatterns(
   db: any,
   storageService: StorageService,
@@ -63,7 +68,7 @@ export async function seedPatterns(
 
   const patternImageRows: {
     patternId: number;
-    pictureS3Key: string | null;
+    pictureS3Key: string;
     imageWidthMm: number;
     imageHeightMm: number;
     orderIndex: number;
@@ -77,29 +82,21 @@ export async function seedPatterns(
     const fileName = `sheet_${fileNumber}.jpg`;
     const filePath = path.join(patternsAssetsDir, fileName);
 
-    let pictureS3Key: string | null = null;
+    const buffer = fs.existsSync(filePath)
+      ? fs.readFileSync(filePath)
+      : PLACEHOLDER_JPEG;
 
-    if (fs.existsSync(filePath)) {
-      try {
-        const buffer = fs.readFileSync(filePath);
-        const mockFile = {
-          originalname: fileName,
-          mimetype: 'image/jpeg',
-          buffer,
-          size: buffer.length,
-        } as Express.Multer.File;
+    const mockFile = {
+      originalname: fileName,
+      mimetype: 'image/jpeg',
+      buffer,
+      size: buffer.length,
+    } as Express.Multer.File;
 
-        pictureS3Key = await storageService.uploadFile(
-          mockFile,
-          StoragePaths.patterns(pattern.userId),
-        );
-      } catch (uploadError) {
-        console.warn(
-          `Warning: Upload failed for ${fileName} (pattern: ${pattern.id})`,
-          uploadError,
-        );
-      }
-    }
+    const pictureS3Key = await storageService.uploadFile(
+      mockFile,
+      StoragePaths.patterns(pattern.userId),
+    );
 
     patternImageRows.push({
       patternId: pattern.id,

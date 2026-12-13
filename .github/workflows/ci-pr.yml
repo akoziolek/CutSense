@@ -97,29 +97,29 @@ jobs:
       !contains(needs.*.result, 'cancelled') &&
       (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true' || needs.changes.outputs.shapes == 'true' || needs.changes.outputs.compose == 'true')
     runs-on: ubuntu-latest
+    env:
+      POSTGRES_ADMIN_USER: admin
+      POSTGRES_ADMIN_PASSWORD: adminpassword
+      POSTGRES_DB_NAME: cutsense_test
+      MIGRATOR_USER: migrator
+      MIGRATOR_PASSWORD: migratorpassword
+      RUNTIME_USER: runtime
+      RUNTIME_PASSWORD: runtimepassword
+      S3_BUCKET_NAME: cutsense-bucket
+      S3_REGION: eu-west-1
+      S3_ENDPOINT: http://s3:4566
+      S3_PUBLIC_ENDPOINT: http://localhost:4566
+      S3_ACCESS_KEY: test
+      S3_SECRET_KEY: test
+      S3_FORCE_PATH_STYLE: "true"
+      PORT_BACKEND: "3000"
+      PORT_SHAPES_ENGINE: "8000"
+      SHAPES_ENGINE_URL: http://shapes-engine:8000
+      INTERNAL_API_KEY: test-internal-key
+      LOCALSTACK_AUTH_TOKEN: ${{ secrets.LOCALSTACK_AUTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - name: Start full stack with Docker Compose
-        env:
-          POSTGRES_ADMIN_USER: admin
-          POSTGRES_ADMIN_PASSWORD: adminpassword
-          POSTGRES_DB_NAME: cutsense_test
-          MIGRATOR_USER: migrator
-          MIGRATOR_PASSWORD: migratorpassword
-          RUNTIME_USER: runtime
-          RUNTIME_PASSWORD: runtimepassword
-          S3_BUCKET_NAME: cutsense-bucket
-          S3_REGION: eu-west-1
-          S3_ENDPOINT: http://s3:4566
-          S3_PUBLIC_ENDPOINT: http://localhost:4566
-          S3_ACCESS_KEY: test
-          S3_SECRET_KEY: test
-          S3_FORCE_PATH_STYLE: "true"
-          PORT_BACKEND: "3000"
-          PORT_SHAPES_ENGINE: "8000"
-          SHAPES_ENGINE_URL: http://shapes-engine:8000
-          INTERNAL_API_KEY: test-internal-key
-          LOCALSTACK_AUTH_TOKEN: ${{ secrets.LOCALSTACK_AUTH_TOKEN }}
         run: |
           docker compose -f docker-compose.yaml -f docker-compose.ci.yaml up -d --build --wait
       - name: Run Cypress E2E tests

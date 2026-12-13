@@ -32,7 +32,7 @@ import { useResourceTags } from '@/composables/resources/useResourceTags'
 import { usePatternsList } from '@/composables/patterns/usePatternsList'
 
 const PAGE_SIZE = 12
-const DEFAULT_SORT: PatternSort = 'name_asc'
+const DEFAULT_SORT: PatternSort = 'date_desc'
 const { t } = useI18n()
 const SORT_OPTIONS = computed<{ value: PatternSort; label: string }[]>(() => [
   { value: 'name_asc', label: t('common.sort.nameAscending') },

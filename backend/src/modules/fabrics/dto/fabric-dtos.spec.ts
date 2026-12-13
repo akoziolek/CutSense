@@ -67,6 +67,7 @@ describe('CreateFabricDto (ValidationPipe)', () => {
     ['negative imageHeightMm', { imageHeightMm: -10 }],
     ['description > 400 chars', { description: 'a'.repeat(401) }],
     ['non-positive tagId', { tagIds: '[0]' }],
+    ['more than 20 tagIds', { tagIds: JSON.stringify(Array.from({ length: 21 }, (_, i) => i + 1)) }],
     ['extra non-whitelisted property', { extra: true }],
   ])('rejects %s', async (_label, patch) => {
     await expect(
@@ -95,6 +96,7 @@ describe('EditFabricDto (ValidationPipe)', () => {
     ['description > 400 chars', { description: 'a'.repeat(401) }],
     ['malformed tagIds JSON', { tagIds: '[1,' }],
     ['non-positive tagId', { tagIds: [0] }],
+    ['more than 20 tagIds', { tagIds: Array.from({ length: 21 }, (_, i) => i + 1) }],
     ['extra non-whitelisted property', { extra: 'x' }],
   ])('rejects %s', async (_label, payload) => {
     await expect(validate(payload)).rejects.toBeInstanceOf(BadRequestException);

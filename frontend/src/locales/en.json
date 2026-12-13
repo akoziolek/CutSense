@@ -503,6 +503,7 @@
     "patternLoadFailed": "Could not load the pattern. Please try again.",
     "pieceLabel": "Element #{number}{copy}",
     "pieceNeedsCopy": "Add at least one copy or remove this piece.",
+    "skipped": "Skipped",
     "pieceCopyRangeError": "Enter a number between {min} and {max}.",
     "totalCopiesRangeError": "Optimize at most {max} piece copies in total.",
     "placementOfPieces": "Placement of pieces",

@@ -502,6 +502,7 @@
     "patternLoadFailed": "Nie udało się wczytać wykroju. Spróbuj ponownie.",
     "pieceLabel": "Element #{number}{copy}",
     "pieceNeedsCopy": "Dodaj co najmniej jedną kopię lub usuń ten element.",
+    "skipped": "Pominięty",
     "pieceCopyRangeError": "Wprowadź liczbę od {min} do {max}.",
     "totalCopiesRangeError": "Maksymalnie zoptymalizować możesz {max} kopii elementów łącznie.",
     "placementOfPieces": "Rozmieszczenie elementów",

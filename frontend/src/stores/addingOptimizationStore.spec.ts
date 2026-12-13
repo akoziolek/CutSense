@@ -174,6 +174,59 @@ describe('optimization adding store draft', () => {
     expect(store.totalCopiesValid).toBe(false)
   })
 
+  it('allows zero-copy pieces to be skipped', () => {
+    const store = useOptimizationAddingStore()
+    store.selectPattern({ id: 12, name: 'Jacket' })
+    store.selectAlgorithm(1)
+    store.initPieces(12, [
+      {
+        id: 21,
+        patternImageId: 12,
+        points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
+        normalCount: 1,
+        mirroredCount: 0,
+      },
+      {
+        id: 22,
+        patternImageId: 12,
+        points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
+        normalCount: 0,
+        mirroredCount: 0,
+      },
+    ])
+    store.seamAllowanceCm = '1'
+    store.cuttingAllowanceCm = '1'
+
+    const activeKey = store.pieces[0]!.key
+    const fabricKey = store.addCustomFabric('100', '100', 0)
+    store.assignPieces([activeKey], fabricKey)
+
+    expect(store.hasActivePieces).toBe(true)
+    expect(store.piecesAssigned).toBe(true)
+    expect(store.elementsValid).toBe(true)
+
+    const payloads = store.toPayloads()
+    expect(payloads).not.toBeNull()
+    expect(payloads![0]!.pieces).toHaveLength(1)
+    expect(payloads![0]!.pieces[0]).not.toHaveProperty('key')
+  })
+
+  it('blocks only when every piece is skipped', () => {
+    const store = useOptimizationAddingStore()
+    store.initPieces(12, [
+      {
+        id: 21,
+        patternImageId: 12,
+        points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
+        normalCount: 0,
+        mirroredCount: 0,
+      },
+    ])
+
+    expect(store.hasActivePieces).toBe(false)
+    expect(store.elementsValid).toBe(false)
+  })
+
   it('restores an invalid element quantity after URL reload', async () => {
     storage.set(draftKey, {
       pattern: { id: 12, name: 'Jacket' },

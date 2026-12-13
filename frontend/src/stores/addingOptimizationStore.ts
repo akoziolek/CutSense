@@ -194,9 +194,12 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
           p.normalCount <= MAX_PIECE_COPIES &&
           Number.isInteger(p.mirroredCount) &&
           p.mirroredCount >= 0 &&
-          p.mirroredCount <= MAX_PIECE_COPIES &&
-          p.normalCount + p.mirroredCount > 0,
+          p.mirroredCount <= MAX_PIECE_COPIES,
       ),
+  )
+
+  const hasActivePieces = computed(
+    () => pieces.value.some((p) => p.normalCount + p.mirroredCount > 0),
   )
 
   const totalCopiesValid = computed(
@@ -216,13 +219,16 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
       allowancesValid.value &&
       piecesValid.value &&
       quantityFieldsValid.value &&
-      totalCopiesValid.value,
+      totalCopiesValid.value &&
+      hasActivePieces.value,
   )
 
   const piecesAssigned = computed(
     () =>
-      pieces.value.length > 0 &&
-      pieces.value.every((p) => p.fabricKey && fabricPool.value.some((f) => f.key === p.fabricKey)),
+      hasActivePieces.value &&
+      pieces.value
+        .filter((p) => p.normalCount + p.mirroredCount > 0)
+        .every((p) => p.fabricKey && fabricPool.value.some((f) => f.key === p.fabricKey)),
   )
 
   const canSubmit = computed(() => elementsValid.value && piecesAssigned.value)
@@ -246,7 +252,9 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
   const piecesPerFabric = computed(() => {
     const map = new Map<string, string[]>()
     for (const p of pieces.value) {
-      if (p.fabricKey) map.set(p.fabricKey, [...(map.get(p.fabricKey) ?? []), p.key])
+      if (p.fabricKey && p.normalCount + p.mirroredCount > 0) {
+        map.set(p.fabricKey, [...(map.get(p.fabricKey) ?? []), p.key])
+      }
     }
     return map
   })
@@ -386,7 +394,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
         seamAllowanceMm: cmToMm(seam),
         cuttingAllowanceMm: cmToMm(cutting),
         pieces: pieces.value
-          .filter((p) => keys.has(p.key))
+          .filter((p) => keys.has(p.key) && p.normalCount + p.mirroredCount > 0)
           .map(({ key: _key, fabricKey: _fabricKey, ...piece }) => piece),
       }
 
@@ -466,6 +474,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
     quantityFieldsValid,
     elementsValid,
     piecesAssigned,
+    hasActivePieces,
     canSubmit,
     numberedPieces,
     piecesPerFabric,

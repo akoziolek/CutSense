@@ -136,6 +136,9 @@ onMounted(load)
         v-model:cutting="store.cuttingAllowanceCm"
       />
     </div>
+    <p v-if="!store.hasActivePieces" class="mt-4 text-sm text-destructive" role="alert">
+      {{ $t('optimizations.pieceNeedsCopy') }}
+    </p>
     <p v-if="!store.totalCopiesValid" class="mt-4 text-sm text-destructive" role="alert">
       {{ $t('optimizations.totalCopiesRangeError', { max: 500 }) }}
     </p>

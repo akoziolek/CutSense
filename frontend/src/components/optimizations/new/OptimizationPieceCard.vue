@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { computed, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Copy, Trash2, Info } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
@@ -49,6 +49,9 @@ const rawValues = reactive<Record<'normalCount' | 'mirroredCount', string>>({
 
 const isFieldInvalid = (key: 'normalCount' | 'mirroredCount') =>
   store.getPieceQuantityRaw(props.piece.key, key) !== null
+const isSkipped = computed(
+  () => props.piece.normalCount + props.piece.mirroredCount === 0,
+)
 
 const quantityFields = [
   { key: 'normalCount', label: 'normal' },
@@ -73,6 +76,7 @@ const onQuantity = (key: (typeof quantityFields)[number]['key'], raw: string | n
 
 <template>
   <article
+    :class="isSkipped ? 'opacity-60' : ''"
     class="flex flex-col items-center gap-5 overflow-hidden rounded-md border border-muted bg-card p-4 shadow-xs transition-all hover:shadow-md sm:p-5 xl:flex-row xl:items-start"
   >
     <PatternPiecePreview
@@ -88,9 +92,17 @@ const onQuantity = (key: (typeof quantityFields)[number]['key'], raw: string | n
       <div
         class="mb-4 flex items-center justify-between gap-4 border-b border-border/60 dark:border-muted pb-2"
       >
-        <h2 class="truncate text-xl font-bold font-inter tracking-tight text-foreground">
-          {{ label }}
-        </h2>
+        <div class="flex min-w-0 items-center gap-2">
+          <h2 class="truncate text-xl font-bold font-inter tracking-tight text-foreground">
+            {{ label }}
+          </h2>
+          <span
+            v-if="isSkipped"
+            class="shrink-0 rounded-full border border-muted bg-muted/50 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+          >
+            {{ $t('optimizations.skipped') }}
+          </span>
+        </div>
         <div class="flex shrink-0 items-center gap-1.5">
           <Button
             type="button"
@@ -173,13 +185,6 @@ const onQuantity = (key: (typeof quantityFields)[number]['key'], raw: string | n
             role="alert"
           >
             {{ t('optimizations.pieceCopyRangeError', { min: 0, max: MAX_PIECE_COPIES }) }}
-          </p>
-          <p
-            v-if="piece.normalCount + piece.mirroredCount === 0"
-            class="max-w-[16rem] text-xs text-destructive"
-            role="alert"
-          >
-            {{ $t('optimizations.pieceNeedsCopy') }}
           </p>
         </div>
 

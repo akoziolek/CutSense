@@ -93,9 +93,12 @@ const toggle = (key: string) =>
   (selected.value = isSelected(key)
     ? selected.value.filter((k) => k !== key)
     : [...selected.value, key])
-const selectAll = () => (selected.value = store.pieces.map((p) => p.key))
+const activePieces = computed(() =>
+  store.pieces.filter((p) => p.normalCount + p.mirroredCount > 0),
+)
+const selectAll = () => (selected.value = activePieces.value.map((p) => p.key))
 const selectUnassigned = () =>
-  (selected.value = store.pieces.filter((p) => !p.fabricKey).map((p) => p.key))
+  (selected.value = activePieces.value.filter((p) => !p.fabricKey).map((p) => p.key))
 const clearSelection = () => (selected.value = [])
 const selectGroup = (keys: string[]) => {
   const allGroupSelected =
@@ -103,7 +106,9 @@ const selectGroup = (keys: string[]) => {
   selected.value = allGroupSelected ? [] : [...keys]
 }
 
-const unassignedCount = computed(() => store.pieces.filter((p) => !p.fabricKey).length)
+const unassignedCount = computed(
+  () => activePieces.value.filter((p) => !p.fabricKey).length,
+)
 
 const labelOfFabric = (fabricKey: string | null) => {
   const fabric = store.fabricPool.find((f) => f.key === fabricKey)
@@ -282,7 +287,9 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
       <div class="w-full min-w-0 space-y-3 lg:col-start-1 lg:row-start-2">
         <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           <PieceSelectCard
-            v-for="item in store.numberedPieces"
+            v-for="item in store.numberedPieces.filter(
+              (item) => item.piece.normalCount + item.piece.mirroredCount > 0,
+            )"
             :key="item.piece.key"
             :label="
               t('optimizations.pieceLabel', {

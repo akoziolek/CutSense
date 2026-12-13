@@ -20,6 +20,9 @@ def _decode_and_validate_image(image_bytes: bytes) -> np.ndarray:
 
 
 def _resize_image_for_analysis(image: np.ndarray, max_size: int = ANALYSIS_SIZE) -> np.ndarray:
+    if image.ndim < 2 or image.size == 0:
+        raise ValueError("Can't resize an empty image.")
+
     height, width = image.shape[:2]
     scale = min(1.0, max_size / max(height, width))
 

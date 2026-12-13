@@ -11,6 +11,11 @@ import {
   SEED_FABRIC_BOUNDARIES,
 } from '../data/fabrics.data.js';
 
+const PLACEHOLDER_JPEG = Buffer.from(
+  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+  'base64',
+);
+
 export async function seedFabrics(
   db: any,
   storageService: StorageService,
@@ -26,29 +31,21 @@ export async function seedFabrics(
       const fileName = `fabric_${fileNumber}.jpg`;
       const filePath = path.join(fabricsAssetsDir, fileName);
 
-      let pictureS3Key: string | null = null;
+      const buffer = fs.existsSync(filePath)
+        ? fs.readFileSync(filePath)
+        : PLACEHOLDER_JPEG;
 
-      if (fs.existsSync(filePath)) {
-        try {
-          const buffer = fs.readFileSync(filePath);
-          const mockFile = {
-            originalname: fileName,
-            mimetype: 'image/jpeg',
-            buffer,
-            size: buffer.length,
-          } as Express.Multer.File;
+      const mockFile = {
+        originalname: fileName,
+        mimetype: 'image/jpeg',
+        buffer,
+        size: buffer.length,
+      } as Express.Multer.File;
 
-          pictureS3Key = await storageService.uploadFile(
-            mockFile,
-            StoragePaths.fabrics(userId),
-          );
-        } catch (uploadError) {
-          console.warn(
-            `Warning: Failed to upload ${fileName} to S3, skipping image.`,
-            uploadError,
-          );
-        }
-      }
+      const pictureS3Key = await storageService.uploadFile(
+        mockFile,
+        StoragePaths.fabrics(userId),
+      );
 
       const boundary =
         SEED_FABRIC_BOUNDARIES[fileName] ??

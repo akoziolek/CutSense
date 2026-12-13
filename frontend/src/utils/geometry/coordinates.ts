@@ -68,9 +68,11 @@ export function toImageMm(
   imageHeightPx: number,
   pxPerMm = 1,
 ): PointMm {
+  const safePxPerMm =
+    Number.isFinite(pxPerMm) && pxPerMm > 0 ? pxPerMm : 1
   return {
-    x: (pctX * imageWidthPx) / 100 / pxPerMm,
-    y: ((100 - pctY) * imageHeightPx) / 100 / pxPerMm,
+    x: (pctX * imageWidthPx) / 100 / safePxPerMm,
+    y: ((100 - pctY) * imageHeightPx) / 100 / safePxPerMm,
   }
 }
 

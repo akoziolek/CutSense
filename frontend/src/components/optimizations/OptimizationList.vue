@@ -438,7 +438,7 @@ const handleRename = async (name: string) => {
                     class="h-8 w-8"
                     :disabled="selectionMode"
                     :aria-label="t('optimizations.list.edit', { name: item.name })"
-                    @click="requestEdit(item)"
+                    @click.stop="requestEdit(item)"
                   >
                     <Pencil class="size-4" />
                   </Button>
@@ -448,7 +448,7 @@ const handleRename = async (name: string) => {
                     class="h-8 w-8 cursor-pointer text-destructive hover:bg-destructive/10 hover:text-destructive"
                     :disabled="selectionMode"
                     :aria-label="t('optimizations.list.delete', { name: item.name })"
-                    @click="requestDelete(item)"
+                    @click.stop="requestDelete(item)"
                   >
                     <Trash2 class="size-4" />
                   </Button>

@@ -12,6 +12,7 @@ import type { PointMm } from '@/types/geometry'
 import {
   MAX_CUTTING_ALLOWANCE_CM,
   MAX_SEAM_ALLOWANCE_CM,
+  MAX_PIECE_COPIES,
   cmToMm,
   isValidAllowanceCm,
   parseCm,
@@ -34,6 +35,7 @@ interface OptimizationDraft {
   fabricPool: PoolFabric[]
   seamAllowanceCm: string
   cuttingAllowanceCm: string
+  invalidPieceQuantityValues: Record<string, string>
   submitted?: boolean
 }
 
@@ -57,6 +59,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
   const fabricPool = ref<PoolFabric[]>([])
   const seamAllowanceCm = ref('')
   const cuttingAllowanceCm = ref('')
+  const invalidPieceQuantityValues = ref<Record<string, string>>({})
   const isHydrated = ref(false)
   const isSubmitted = ref(false)
 
@@ -70,6 +73,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
       fabricPool,
       seamAllowanceCm,
       cuttingAllowanceCm,
+      invalidPieceQuantityValues,
     ],
     () => {
       if (!isHydrated.value) return
@@ -86,6 +90,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
         fabricPool: fabricPool.value,
         seamAllowanceCm: seamAllowanceCm.value,
         cuttingAllowanceCm: cuttingAllowanceCm.value,
+        invalidPieceQuantityValues: invalidPieceQuantityValues.value,
         submitted: false,
       }
       void set(STORAGE_DRAFT_KEY, JSON.parse(JSON.stringify(draft))).catch((error) => {
@@ -106,6 +111,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
       fabricPool: fabricPool.value,
       seamAllowanceCm: seamAllowanceCm.value,
       cuttingAllowanceCm: cuttingAllowanceCm.value,
+      invalidPieceQuantityValues: invalidPieceQuantityValues.value,
       submitted,
     }
     void set(STORAGE_DRAFT_KEY, JSON.parse(JSON.stringify(draft))).catch((error) => {
@@ -148,6 +154,10 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
         fabricPool.value = Array.isArray(draft.fabricPool) ? draft.fabricPool : []
         seamAllowanceCm.value = draft.seamAllowanceCm ?? ''
         cuttingAllowanceCm.value = draft.cuttingAllowanceCm ?? ''
+        invalidPieceQuantityValues.value =
+          draft.invalidPieceQuantityValues && typeof draft.invalidPieceQuantityValues === 'object'
+            ? draft.invalidPieceQuantityValues
+            : {}
         pieceSeq = updateSequence(
           pieceSeq,
           pieces.value.map((piece) => piece.key),
@@ -175,10 +185,26 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
 
   const piecesValid = computed(
     () =>
-      pieces.value.length > 0 && pieces.value.every((p) => p.normalCount + p.mirroredCount > 0),
+      pieces.value.length > 0 &&
+      pieces.value.every(
+        (p) =>
+          Number.isInteger(p.normalCount) &&
+          p.normalCount >= 0 &&
+          p.normalCount <= MAX_PIECE_COPIES &&
+          Number.isInteger(p.mirroredCount) &&
+          p.mirroredCount >= 0 &&
+          p.mirroredCount <= MAX_PIECE_COPIES &&
+          p.normalCount + p.mirroredCount > 0,
+      ),
   )
 
-  const elementsValid = computed(() => allowancesValid.value && piecesValid.value)
+  const quantityFieldsValid = computed(
+    () => Object.keys(invalidPieceQuantityValues.value).length === 0,
+  )
+
+  const elementsValid = computed(
+    () => allowancesValid.value && piecesValid.value && quantityFieldsValid.value,
+  )
 
   const piecesAssigned = computed(
     () =>
@@ -228,6 +254,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
 
   // ---------- pieces ----------
   function initPieces(patternId: number, defaults: PatternPieceDefaults[]) {
+    invalidPieceQuantityValues.value = {}
     piecesPatternId.value = patternId
     piecePoints.value = Object.fromEntries(defaults.map((piece) => [piece.id, piece.points]))
     fabricPool.value = []
@@ -247,7 +274,33 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
     partial: Partial<Omit<WizardPieceConfig, 'key' | 'fabricKey'>>,
   ) {
     const piece = pieces.value.find((p) => p.key === key)
-    if (piece) Object.assign(piece, partial)
+    if (!piece) return
+
+    const invalidId = (field: 'normalCount' | 'mirroredCount') => `${key}:${field}`
+
+    for (const field of ['normalCount', 'mirroredCount'] as const) {
+      if (!(field in partial)) continue
+      const value = partial[field]
+      const valid =
+        typeof value === 'number' &&
+        Number.isInteger(value) &&
+        value >= 0 &&
+        value <= MAX_PIECE_COPIES
+      const nextValues = { ...invalidPieceQuantityValues.value }
+      if (!valid) {
+        nextValues[invalidId(field)] = String(value)
+        invalidPieceQuantityValues.value = nextValues
+        continue
+      }
+      delete nextValues[invalidId(field)]
+      invalidPieceQuantityValues.value = nextValues
+      piece[field] = value
+    }
+
+    const otherFields = { ...partial } as Partial<typeof piece>
+    delete otherFields.normalCount
+    delete otherFields.mirroredCount
+    Object.assign(piece, otherFields)
   }
 
   function duplicatePiece(key: string) {
@@ -265,6 +318,9 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
   function removePiece(key: string) {
     if (pieces.value.length <= 1) return
     pieces.value = pieces.value.filter((p) => p.key !== key)
+    invalidPieceQuantityValues.value = Object.fromEntries(
+      Object.entries(invalidPieceQuantityValues.value).filter(([id]) => !id.startsWith(`${key}:`)),
+    )
     pruneFabrics()
   }
 
@@ -340,6 +396,29 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
     return payloads.length ? payloads : null
   }
 
+  function setPieceQuantityInvalid(
+    pieceKey: string,
+    field: 'normalCount' | 'mirroredCount',
+    invalid: boolean,
+    rawValue?: string,
+  ) {
+    const id = `${pieceKey}:${field}`
+    const nextValues = { ...invalidPieceQuantityValues.value }
+    if (invalid) {
+      nextValues[id] = rawValue ?? ''
+    } else {
+      delete nextValues[id]
+    }
+    invalidPieceQuantityValues.value = nextValues
+  }
+
+  function getPieceQuantityRaw(
+    pieceKey: string,
+    field: 'normalCount' | 'mirroredCount',
+  ): string | null {
+    return invalidPieceQuantityValues.value[`${pieceKey}:${field}`] ?? null
+  }
+
   function reset() {
     isHydrated.value = false
     isSubmitted.value = false
@@ -351,6 +430,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
     fabricPool.value = []
     seamAllowanceCm.value = ''
     cuttingAllowanceCm.value = ''
+    invalidPieceQuantityValues.value = {}
     void del(STORAGE_DRAFT_KEY).catch((error) => {
       console.error('Error clearing optimization draft from IndexedDB:', error)
     })
@@ -369,6 +449,7 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
     isSubmitted,
     allowancesValid,
     piecesValid,
+    quantityFieldsValid,
     elementsValid,
     piecesAssigned,
     canSubmit,
@@ -382,6 +463,8 @@ export const useOptimizationAddingStore = defineStore('addingOptimization', () =
     updatePiece,
     duplicatePiece,
     removePiece,
+    setPieceQuantityInvalid,
+    getPieceQuantityRaw,
     addCustomFabric,
     addLibraryFabric,
     assignPieces,

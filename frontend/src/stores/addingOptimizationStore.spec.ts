@@ -75,4 +75,95 @@ describe('optimization adding store draft', () => {
       pieces: [{ key: 'optimization-piece-4' }, { key: 'optimization-piece-5' }],
     })
   })
+
+  it('blocks piece quantities above the limit', () => {
+    const store = useOptimizationAddingStore()
+    store.initPieces(12, [
+      {
+        id: 21,
+        patternImageId: 12,
+        points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
+        normalCount: 1,
+        mirroredCount: 0,
+      },
+    ])
+
+    const key = store.pieces[0]!.key
+    store.setPieceQuantityInvalid(key, 'normalCount', true)
+
+    expect(store.quantityFieldsValid).toBe(false)
+    expect(store.elementsValid).toBe(false)
+
+    store.setPieceQuantityInvalid(key, 'normalCount', false)
+    expect(store.quantityFieldsValid).toBe(true)
+  })
+
+  it('rejects an out-of-range update instead of storing a clamped count', () => {
+    const store = useOptimizationAddingStore()
+    store.initPieces(12, [
+      {
+        id: 21,
+        patternImageId: 12,
+        points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
+        normalCount: 1,
+        mirroredCount: 0,
+      },
+    ])
+
+    const key = store.pieces[0]!.key
+    store.updatePiece(key, { normalCount: 100 })
+
+    expect(store.pieces[0]?.normalCount).toBe(1)
+    expect(store.quantityFieldsValid).toBe(false)
+    expect(store.elementsValid).toBe(false)
+  })
+
+  it('blocks navigation when an element count is empty', () => {
+    const store = useOptimizationAddingStore()
+    store.initPieces(12, [
+      {
+        id: 21,
+        patternImageId: 12,
+        points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
+        normalCount: 1,
+        mirroredCount: 0,
+      },
+    ])
+
+    const key = store.pieces[0]!.key
+    store.setPieceQuantityInvalid(key, 'normalCount', true)
+
+    expect(store.elementsValid).toBe(false)
+  })
+
+  it('restores an invalid element quantity after URL reload', async () => {
+    storage.set(draftKey, {
+      pattern: { id: 12, name: 'Jacket' },
+      pieces: [
+        {
+          key: 'optimization-piece-4',
+          patternPieceId: 21,
+          normalCount: 22,
+          mirroredCount: 0,
+          direction: 0,
+          twoWay: false,
+          fabricKey: null,
+        },
+      ],
+      invalidPieceQuantityValues: {
+        'optimization-piece-4:normalCount': '222',
+      },
+      seamAllowanceCm: '1',
+      cuttingAllowanceCm: '1',
+    })
+
+    const store = useOptimizationAddingStore()
+    await store.initFromIndexedDB()
+
+    expect(store.quantityFieldsValid).toBe(false)
+    expect(store.elementsValid).toBe(false)
+    expect(
+      store.getPieceQuantityRaw('optimization-piece-4', 'normalCount'),
+    ).toBe('222')
+  })
 })

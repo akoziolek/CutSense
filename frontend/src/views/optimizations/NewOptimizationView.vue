@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { isCurrentNavigationPop } from '@/router'
 import GridLayout from '@/components/layouts/GridLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -52,9 +52,19 @@ const validStep = computed(() => {
   return Math.min(Math.max(requested, 1), maxStep.value)
 })
 
+onBeforeRouteUpdate((to) => {
+  if (Number(to.query.step) > 2 && !store.elementsValid) {
+    return { path: to.path, query: { step: 2 } }
+  }
+})
+
 const step = computed({
   get: () => validStep.value,
   set(nextStep: number) {
+    if (nextStep > 2 && !store.elementsValid) {
+      void router.replace({ query: { step: 2 } })
+      return
+    }
     void router.push({ query: { step: nextStep > 1 ? nextStep : undefined } })
   },
 })
@@ -67,7 +77,7 @@ provideWizardNav({
 })
 
 watch(
-  [() => route.query.step, validStep, isInitializing],
+  [() => route.query.step, validStep, isInitializing, () => store.elementsValid],
   () => {
     if (isInitializing.value) return
     const requested = Number(route.query.step) || 1

@@ -20,6 +20,10 @@ const store = useOptimizationAddingStore()
 const { patternPieces, patternDetails, isLoading, loadError, load } = useOptimizationSetup()
 const { t } = useI18n()
 
+const next = () => {
+  if (store.elementsValid) emit('next')
+}
+
 const previewsById = computed(() => {
   if (!patternDetails.value) return new Map()
 
@@ -118,6 +122,10 @@ onMounted(load)
           :all-shapes="item.allShapes"
           :can-delete="store.pieces.length > 1"
           @update="(partial) => store.updatePiece(item.piece.key, partial)"
+          @quantity-invalid="
+            (field, invalid, rawValue) =>
+              store.setPieceQuantityInvalid(item.piece.key, field, invalid, rawValue)
+          "
           @duplicate="store.duplicatePiece(item.piece.key)"
           @remove="store.removePiece(item.piece.key)"
         />
@@ -132,9 +140,14 @@ onMounted(load)
     <FormFloatingActions
       :cancel-label="$t('common.actions.cancel')"
       :next-label="$t('common.actions.next')"
-      :disabled="isLoading || !!loadError || !store.elementsValid"
+      :disabled="
+        isLoading ||
+        !!loadError ||
+        !store.elementsValid ||
+        !store.quantityFieldsValid
+      "
       @cancel="emit('cancel')"
-      @next="emit('next')"
+      @next="next"
     />
   </div>
 </template>

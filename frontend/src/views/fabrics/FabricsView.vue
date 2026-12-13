@@ -154,7 +154,6 @@ const onBulkDeleted = () => {
 watch(
   [page, sort, filtersKey, search],
   (_, __, onCleanup) => {
-    stopSelecting()
     const activeSignal = { active: true }
     onCleanup(() => {
       activeSignal.active = false

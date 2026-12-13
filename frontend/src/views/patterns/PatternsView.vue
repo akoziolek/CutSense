@@ -169,7 +169,6 @@ const onBulkDeleted = () => {
 watch(
   [page, sort, filtersKey, search, () => authState.user?.id],
   (_, __, onCleanup) => {
-    stopSelecting()
     const activeSignal = { active: true }
     onCleanup(() => {
       activeSignal.active = false

@@ -186,7 +186,6 @@ const onBulkDeleted = () => {
   resetOptions()
   void refetch()
 }
-watch([page, sort, search, () => JSON.stringify(filters.value)], stopSelecting)
 
 // ---------- list ----------
 const { data, showSkeleton, error, refetch } = usePagedList<OptimizationListResponse>({

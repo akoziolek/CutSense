@@ -38,7 +38,7 @@ const cancelPress = () => {
 }
 
 const startPress = (e: PointerEvent) => {
-  if (props.disabled) return
+  if (props.disabled || props.selectable) return
   suppressNextClick = false
   cancelPress()
   if ((e.target as HTMLElement).closest('button')) return

@@ -14,14 +14,24 @@ const { state: auth } = useAuth()
 const { t } = useI18n()
 
 const selectionMode = ref(false)
+const foundCount = ref<number | null>(null)
 </script>
 
 <template>
   <GridLayout>
     <div class="w-full max-w-screen-2xl mx-auto px-8 sm:px-12 lg:px-14 py-8 sm:py-10 space-y-4">
-      <PageHeader>{{ t('optimizations.title') }}</PageHeader>
+      <PageHeader>
+        <span>{{ t('optimizations.title') }}</span>
+        <span v-if="auth.user && foundCount !== null" class="ml-3 text-sm font-semibold">
+          ({{ t('common.status.foundCount', { count: foundCount }) }})
+        </span>
+      </PageHeader>
 
-      <OptimizationList v-if="auth.user" @update:selection-mode="selectionMode = $event" />
+      <OptimizationList
+        v-if="auth.user"
+        @loaded="foundCount = $event"
+        @update:selection-mode="selectionMode = $event"
+      />
 
       <div v-else class="flex flex-col items-center justify-center gap-2 py-30 text-center">
         <Sparkles class="size-12 text-muted-foreground" />

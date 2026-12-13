@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, type PropType } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createPinia } from 'pinia'
 import { ApiError, api } from '@/api/client'
 import i18n from '@/i18n'
 import type { MetaItem } from '@/types/details'
@@ -8,6 +9,11 @@ import type { NameTag } from '@/types/common'
 import { localizedText } from '@/utils/localizedText'
 import type { Point2D } from '@/types/geometry'
 import FabricView from './FabricView.vue'
+
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useRoute: () => ({ params: {} }),
+}))
 
 vi.mock('@/api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api/client')>()
@@ -91,17 +97,26 @@ const GridLayoutStub = defineComponent({
   },
 })
 
+const EmptyStub = defineComponent({
+  setup() {
+    return () => h('div')
+  },
+})
+
 const mountView = (id = 'fabric-1') => {
   i18n.global.locale.value = 'en'
   return mount(FabricView, {
     props: { id },
     global: {
-      plugins: [i18n],
+      plugins: [createPinia(), i18n],
       stubs: {
         GridLayout: GridLayoutStub,
         PageHeader: PageHeaderStub,
         ImagePreview: ImagePreviewStub,
         DetailsCard: DetailsCardStub,
+        DetailsActions: EmptyStub,
+        FavouriteButton: EmptyStub,
+        DeleteDialogs: EmptyStub,
         ErrorState: ErrorStateStub,
         Button: ButtonStub,
         RouterLink: RouterLinkStub,
@@ -166,7 +181,7 @@ describe('FabricView', () => {
     expect(wrapper.text()).toContain('linen')
     expect(wrapper.text()).toContain('natural')
     expect(wrapper.text()).toContain(
-      `Added: ${new Date(fabric.createdAt).toLocaleDateString('en-US')}`,
+      `Added: ${new Date(fabric.createdAt).toLocaleDateString()}`,
     )
     expect(wrapper.text()).toContain('Area: 12.50 m²')
   })

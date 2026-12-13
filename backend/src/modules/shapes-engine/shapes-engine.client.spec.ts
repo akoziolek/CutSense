@@ -40,6 +40,9 @@ const validPayload = {
   ],
   imageWidth: 800,
   imageHeight: 600,
+  pxPerMm: 8,
+  arucoDetected: true,
+  rectifiedImageBase64: null,
 };
 
 const jsonResponse = (status: number, body: unknown): Response =>

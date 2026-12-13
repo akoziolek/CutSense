@@ -98,13 +98,8 @@ describe('toEngineInput', () => {
     );
 
     expect(result.fabric).toEqual({
-      boundary: [
-        { x: 0, y: 0 },
-        { x: 100, y: 0 },
-        { x: 100, y: 200 },
-        { x: 0, y: 200 },
-      ],
-      grainline: 45,
+      width: 100,
+      length: 200,
     });
   });
 

@@ -21,6 +21,7 @@ import PatternPieceCard from '@/components/patterns/PatternPieceCard.vue'
 import { useOptimizationAddingStore } from '@/stores/addingOptimizationStore'
 import type { PatternRatingState } from '@/types/pattern'
 import PatternPiecesCarousel from '@/components/patterns/PatternPiecesCarousel.vue'
+import { Button } from '@/components/ui/button'
 
 const props = defineProps<{ id: string }>()
 const { t } = useI18n()

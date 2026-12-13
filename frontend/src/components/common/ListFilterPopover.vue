@@ -126,7 +126,7 @@ const apply = () => {
         <!-- Only favourites -->
         <div
           v-if="showFavourites"
-          class="flex items-center justify-between border-t border-border/60 px-4 py-3"
+          class="flex items-center justify-between border-t border-muted px-4 py-3"
         >
           <Label for="filter-fav-only" class="cursor-pointer text-sm font-semibold font-inter">
             {{ t('common.filters.onlyFavourites') }}
@@ -142,7 +142,7 @@ const apply = () => {
         <!-- Community -->
         <div
           v-if="showCommunity"
-          class="flex items-center justify-between border-t border-border/60 px-4 py-3"
+          class="flex items-center justify-between border-t border-muted px-4 py-3"
         >
           <Label for="filter-community" class="cursor-pointer text-sm font-semibold font-inter">
             {{ t('common.filters.community') }}
@@ -181,13 +181,13 @@ const apply = () => {
 
       <p
         v-if="rangeError"
-        class="border-t border-border/60 px-4 py-2 text-xs text-destructive"
+        class="border-t border-muted px-4 py-2 text-xs text-destructive"
         role="alert"
       >
         {{ rangeError }}
       </p>
 
-      <footer class="flex items-center justify-end gap-2 border-t border-border/60 px-4 py-3">
+      <footer class="flex items-center justify-end gap-2 border-t border-muted px-4 py-3">
         <Button
           type="button"
           variant="ghost"

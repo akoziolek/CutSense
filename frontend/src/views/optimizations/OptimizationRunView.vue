@@ -11,8 +11,8 @@ import OptimizationHeaderActions from '@/components/optimizations/OptimizationHe
 import OptimizationDetailsCard from '@/components/optimizations/OptimizationDetailsCard.vue'
 import OptimizationDialogs from '@/components/optimizations/OptimizationDialogs.vue'
 import OptimizationStats from '@/components/optimizations/new/OptimizationStats.vue'
+import OptimizationResultsSkeleton from '@/components/optimizations/OptimizationResultsSkeleton.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { useOptimizationAddingStore } from '@/stores/addingOptimizationStore'
 import { useDeleteResource } from '@/composables/resources/useDeleteResource'
@@ -249,27 +249,8 @@ watch(
         <main
           v-if="showSkeleton"
           key="skeleton"
-          class="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-start"
         >
-          <div class="w-full space-y-3">
-            <Skeleton class="h-7 w-44" />
-            <Skeleton class="h-[460px] w-full rounded-md" />
-          </div>
-          <div class="space-y-7">
-            <div class="space-y-3">
-              <Skeleton class="h-7 w-48" />
-              <Skeleton class="h-44 w-full rounded-md" />
-            </div>
-            <div class="space-y-3">
-              <Skeleton class="h-7 w-32" />
-              <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                <Skeleton class="h-24 w-full rounded-md" />
-                <Skeleton class="h-24 w-full rounded-md" />
-                <Skeleton class="h-24 w-full rounded-md" />
-                <Skeleton class="h-24 w-full rounded-md" />
-              </div>
-            </div>
-          </div>
+          <OptimizationResultsSkeleton />
         </main>
 
         <main v-else-if="error" key="error">

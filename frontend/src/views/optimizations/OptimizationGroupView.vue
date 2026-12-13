@@ -22,7 +22,7 @@ import OptimizationPreview from '@/components/optimizations/preview/Optimization
 import OptimizationHeaderActions from '@/components/optimizations/OptimizationHeaderActions.vue'
 import OptimizationDetailsCard from '@/components/optimizations/OptimizationDetailsCard.vue'
 import OptimizationDialogs from '@/components/optimizations/OptimizationDialogs.vue'
-import { Skeleton } from '@/components/ui/skeleton'
+import OptimizationResultsSkeleton from '@/components/optimizations/OptimizationResultsSkeleton.vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import AppImage from '@/components/common/AppImage.vue'
 import { useOptimizationAddingStore } from '@/stores/addingOptimizationStore'
@@ -240,12 +240,7 @@ watch(
         </template>
       </PageHeader>
 
-      <div v-if="isFetching" class="space-y-6">
-        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          <Skeleton v-for="n in 6" :key="n" class="h-24 w-full rounded-md" />
-        </div>
-        <Skeleton class="h-[460px] w-full rounded-md" />
-      </div>
+      <OptimizationResultsSkeleton v-if="isFetching" with-sidebar />
 
       <ErrorState
         v-else-if="error"

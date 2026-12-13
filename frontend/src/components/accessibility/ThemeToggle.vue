@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-const isDark = useDark()
+const isDark = useDark({ initialValue: 'light' })
 const toggleDark = useToggle(isDark)
 </script>
 

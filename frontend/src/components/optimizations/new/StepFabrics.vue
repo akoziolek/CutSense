@@ -435,6 +435,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
               <SidebarThreadDirection
                 :thread-angle="customGrainline"
                 :title="t('optimizations.fabricGrainline')"
+                readonly
                 @update:thread-angle="(angle: number) => (customGrainline = angle)"
               />
               <p v-if="sizeInvalid" class="text-xs text-destructive" role="alert">

@@ -3,17 +3,24 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { AlertTriangle, ArrowLeft, Frown, RotateCcw } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 
-const props = defineProps<{
-  variant?: 'error' | 'info'
-  title?: string
-  message: string
-  code?: string
-  retryLabel?: string
-  retryButtonClass?: string
-  backLabel?: string
-  backButtonClass?: string
-  backTo?: RouteLocationRaw
-}>()
+const props = withDefaults(
+  defineProps<{
+    variant?: 'error' | 'info'
+    title?: string
+    message: string
+    code?: string
+    centered?: boolean
+    retryLabel?: string
+    retryButtonClass?: string
+    backLabel?: string
+    backButtonClass?: string
+    backTo?: RouteLocationRaw
+  }>(),
+  {
+    variant: 'error',
+    centered: true,
+  },
+)
 
 const emit = defineEmits<{
   (event: 'retry'): void
@@ -22,17 +29,19 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="w-full flex flex-col items-center justify-center text-center px-4 py-12">
+  <div
+    class="w-full flex-1 flex flex-col items-center justify-center text-center px-4"
+    :class="props.centered ? 'min-h-[60vh] py-12' : 'py-12'"
+  >
+    <Frown
+      v-if="props.variant === 'info'"
+      class="w-12 h-12 stroke-[1.75] text-muted-foreground mb-6"
+    />
     <div
-      class="p-4 rounded-2xl border mb-6 shadow-sm"
-      :class="
-        props.variant === 'info'
-          ? 'bg-muted border-border text-muted-foreground'
-          : 'bg-destructive/10 border-destructive/20 text-destructive'
-      "
+      v-else
+      class="p-4 rounded-2xl border mb-6 shadow-xs bg-destructive/10 border-destructive/20 text-destructive"
     >
-      <Frown v-if="props.variant === 'info'" class="w-10 h-10 stroke-[2.2]" />
-      <AlertTriangle v-else class="w-10 h-10 stroke-[2.2]" />
+      <AlertTriangle class="w-10 h-10 stroke-[2.2]" />
     </div>
 
     <span

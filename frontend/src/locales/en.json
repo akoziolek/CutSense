@@ -148,6 +148,7 @@
       "highResolutionPhoto": "High-resolution photo",
       "highResolutionPhotos": "High-resolution photos",
       "deleteSelected": "Delete selected",
+      "minimumPointsRequired": "A shape must keep at least 3 points.",
       "noPreview": "No preview available",
       "invalidFormat": "Invalid file format",
       "notImage": "{file} is not an image (JPG, PNG, WEBP).",

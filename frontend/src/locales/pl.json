@@ -624,6 +624,7 @@
     "panTool": "Narzędzie przesuwania",
     "toggleLabels": "Przełącz etykiety",
     "deleteSelected": "Usuń zaznaczenie",
+    "minimumPointsRequired": "Kształt musi mieć co najmniej 3 punkty.",
     "threadDirectionInfo": "Informacje o kierunku nitki",
     "primaryAngle": "Kąt główny:",
     "lineMeasurementInfo": "Informacje o pomiarze linii",

@@ -119,11 +119,15 @@ jobs:
           PORT_SHAPES_ENGINE: "8000"
           SHAPES_ENGINE_URL: http://shapes-engine:8000
           INTERNAL_API_KEY: test-internal-key
+          LOCALSTACK_AUTH_TOKEN: ${{ secrets.LOCALSTACK_AUTH_TOKEN }}
         run: |
           docker compose -f docker-compose.yaml -f docker-compose.ci.yaml up -d --build --wait
       - name: Run Cypress E2E tests
         run: |
           docker compose -f docker-compose.yaml -f docker-compose.ci.yaml run --rm cypress
+      - name: Dump container logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.yaml -f docker-compose.ci.yaml logs --tail=100
       - name: Upload Cypress screenshots/videos on failure
         if: failure()
         uses: actions/upload-artifact@v4

@@ -13,6 +13,7 @@ fsspec==2026.9.0
 h11==0.16.0
 httpcore==1.0.9
 httpx
+pytest
 idna==3.20
 Jinja2
 kiwisolver==1.5.1

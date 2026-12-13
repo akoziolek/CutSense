@@ -19,6 +19,8 @@ from shape_types import ShapeAnalysisResult
 def _segment_fabric_grabcut(small_image: np.ndarray, border_box_ratio: float = 0.03) -> np.ndarray:
     height, width = small_image.shape[:2]
     rect = _get_center_size(width, height, border_box_ratio)
+    if width < 2 or height < 2 or rect[2] <= 0 or rect[3] <= 0:
+        return np.zeros((height, width), np.uint8)
 
     # initialy 0, without user input
     mask = np.zeros((height, width), np.uint8)
@@ -100,8 +102,11 @@ def analyze_fabric_shape(image_bytes: bytes) -> ShapeAnalysisResult:
 
     raw_mask = _segment_fabric_hybrid(small)
     # clean_mask = _clean_mask_morphology(raw_mask)
-    largest_cnt = _extract_largest_contour(raw_mask)
-    simplified_pts = _simplify_contour(largest_cnt, frame_size=(sh, sw))
+    try:
+        largest_cnt = _extract_largest_contour(raw_mask)
+        simplified_pts = _simplify_contour(largest_cnt, frame_size=(sh, sw))
+    except (cv2.error, ValueError):
+        return finalize_calibrated_result(calibration, [])
     normalized_points = _normalize_points_to_pct(simplified_pts, width=sw, height=sh)
 
     return finalize_calibrated_result(calibration, [normalized_points])

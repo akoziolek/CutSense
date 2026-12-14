@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
 import { Scissors } from 'lucide-vue-next'
-import { Button } from '@/components/ui/button'
 import FilterSection from '@/components/common/FilterSection.vue'
 import ListFilterPopover from '@/components/common/ListFilterPopover.vue'
 import FormFloatingActions from '@/components/forms/FormFloatingActions.vue'
@@ -88,13 +86,15 @@ const getMeta = (pattern: PatternListItem) =>
       details-route-name="PatternDetails"
       :placeholder="$t('optimizations.searchPatterns')"
       :ariaLabel="t('patterns.searchLabel')"
-      default-sort="name_asc"
+      default-sort="date_desc"
       :sort-options="SORT_OPTIONS"
       :selected-id="store.pattern?.id ?? null"
       :get-meta="getMeta"
       :get-image="(pattern) => pattern.imageUrl"
       :filter-params="filterParams"
       :has-active-filters="hasActiveFilters"
+      show-sort
+      sticky-toolbar
       @select="(pattern) => store.selectPattern({ id: pattern.id, name: pattern.name })"
       @reset-filters="clearFilters"
     >
@@ -141,11 +141,6 @@ const getMeta = (pattern: PatternListItem) =>
         <p class="max-w-xs text-xs text-muted-foreground">
           {{ $t('optimizations.noPatternsDescription') }}
         </p>
-        <Button as-child size="sm" class="mt-2 rounded-lg">
-          <RouterLink :to="{ name: 'PatternNew' }">{{
-            $t('optimizations.addFirstPattern')
-          }}</RouterLink>
-        </Button>
       </template>
     </SelectableResourceList>
 

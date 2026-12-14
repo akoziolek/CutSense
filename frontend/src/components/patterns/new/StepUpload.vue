@@ -27,7 +27,7 @@ const handleSubmit = () => {
 
 <template>
   <main class="flex flex-col items-center gap-3 px-3 pb-14">
-    <UploadFileCard v-model="selectedPhotos" :multiple="true" :max-size-mb="10" :max-files="10" />
+    <UploadFileCard v-model="selectedPhotos" :multiple="true" :max-size-mb="5" :max-files="10" />
 
     <ArucoCalibrationGuide />
 

@@ -34,6 +34,12 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const now = new Date()
+const today = [
+  now.getFullYear(),
+  String(now.getMonth() + 1).padStart(2, '0'),
+  String(now.getDate()).padStart(2, '0'),
+].join('-')
 
 const clone = (f: F): F => JSON.parse(JSON.stringify(f))
 const draft = ref(clone(props.modelValue)) as Ref<F>
@@ -83,8 +89,13 @@ const apply = () => {
       </Button>
     </PopoverTrigger>
 
-    <PopoverContent align="end" :sideOffset="12" class="z-30 w-[22rem] max-w-[calc(100vw-2rem)] p-0">
-      <header class="flex items-center justify-between px-4 py-3">
+    <PopoverContent
+      align="end"
+      :side-offset="12"
+      :collision-padding="16"
+      class="z-50 flex max-h-[min(70vh,var(--reka-popover-content-available-height,70vh))] w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-md p-0"
+    >
+      <header class="flex shrink-0 items-center justify-between px-4 py-3">
         <h2 class="text-sm font-bold font-inter">{{ t('common.filters.detailed') }}</h2>
         <button
           type="button"
@@ -96,16 +107,18 @@ const apply = () => {
         </button>
       </header>
 
-      <div class="max-h-[55vh] overflow-y-auto">
-        <!-- Date range -->
-        <FilterSection :title="t('common.filters.dateRange')" :default-open="true">
+      <div class="min-h-0 flex-1 overflow-y-auto">
+        <FilterSection
+          :title="t('common.filters.dateRange')"
+          :default-open="Boolean(modelValue.createdFrom || modelValue.createdTo)"
+        >
           <div class="grid grid-cols-2 gap-2">
             <label class="space-y-1 text-xs">
               <span>{{ t('common.filters.from') }}</span>
               <Input
                 v-model="draft.createdFrom"
                 type="date"
-                :max="draft.createdTo || undefined"
+                :max="draft.createdTo ? (draft.createdTo < today ? draft.createdTo : today) : today"
                 class="h-8 text-xs"
                 data-testid="date-from"
               />
@@ -116,6 +129,7 @@ const apply = () => {
                 v-model="draft.createdTo"
                 type="date"
                 :min="draft.createdFrom || undefined"
+                :max="today"
                 class="h-8 text-xs"
                 data-testid="date-to"
               />
@@ -123,10 +137,28 @@ const apply = () => {
           </div>
         </FilterSection>
 
+        <FilterSection
+          v-if="showTags"
+          :title="t('common.filters.tags')"
+          :default-open="modelValue.tagIds.length > 0"
+        >
+          <div class="space-y-2">
+            <p class="text-xs text-muted-foreground">
+              {{ t('common.filters.itemsWithSelectedTags') }}
+            </p>
+            <FilterMultiSelect
+              v-model="draft.tagIds"
+              :options="tags"
+              :loading="tagsLoading"
+              :error="tagsError"
+              :placeholder="t('common.filters.searchTags')"
+            />
+          </div>
+        </FilterSection>
         <!-- Only favourites -->
         <div
           v-if="showFavourites"
-          class="flex items-center justify-between border-t border-border/60 px-4 py-3"
+          class="flex items-center justify-between border-t border-muted px-4 py-3"
         >
           <Label for="filter-fav-only" class="cursor-pointer text-sm font-semibold font-inter">
             {{ t('common.filters.onlyFavourites') }}
@@ -142,7 +174,7 @@ const apply = () => {
         <!-- Community -->
         <div
           v-if="showCommunity"
-          class="flex items-center justify-between border-t border-border/60 px-4 py-3"
+          class="flex items-center justify-between border-t border-muted px-4 py-3"
         >
           <Label for="filter-community" class="cursor-pointer text-sm font-semibold font-inter">
             {{ t('common.filters.community') }}
@@ -159,46 +191,32 @@ const apply = () => {
           </div>
         </div>
 
-        <!-- Tags -->
-        <FilterSection v-if="showTags" :title="t('common.filters.tags')" :default-open="false">
-          <div class="space-y-2">
-            <p class="text-xs text-muted-foreground">
-              {{ t('common.filters.itemsWithSelectedTags') }}
-            </p>
-            <FilterMultiSelect
-              v-model="draft.tagIds"
-              :options="tags"
-              :loading="tagsLoading"
-              :error="tagsError"
-              :placeholder="t('common.filters.searchTags')"
-            />
-          </div>
-        </FilterSection>
-
         <!-- view-specific sections (Area for fabrics, Size for patterns, Pattern/Fabric/Algorithm for optimizations) -->
         <slot :draft="draft" />
       </div>
 
       <p
         v-if="rangeError"
-        class="border-t border-border/60 px-4 py-2 text-xs text-destructive"
+        class="border-t border-muted px-4 py-2 text-xs text-destructive"
         role="alert"
       >
         {{ rangeError }}
       </p>
 
-      <footer class="flex items-center justify-end gap-2 border-t border-border/60 px-4 py-3">
+      <footer
+        class="relative z-[80] flex shrink-0 items-center justify-end gap-2 rounded-b-md border-t border-muted bg-popover px-4 py-3"
+      >
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          class="text-destructive hover:bg-destructive/10 hover:text-destructive font-inter"
           data-testid="cancel"
           @click="cancel"
         >
           {{ t('common.actions.cancel') }}
         </Button>
-        <Button type="button" size="sm" :disabled="!!rangeError" data-testid="apply" @click="apply">
+        <Button type="button" size="sm" class="font-inter" :disabled="!!rangeError" data-testid="apply" @click="apply">
           {{ t('common.actions.apply') }}
         </Button>
       </footer>

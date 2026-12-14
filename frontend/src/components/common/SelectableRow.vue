@@ -31,7 +31,7 @@ const cancelPress = () => {
 }
 
 const startPress = (e: PointerEvent) => {
-  if (!props.selectionEnabled) return
+  if (!props.selectionEnabled || props.selectable) return
   suppressNextClick = false
   cancelPress()
   if ((e.target as HTMLElement).closest('button')) return
@@ -45,6 +45,7 @@ const startPress = (e: PointerEvent) => {
 }
 
 const onClickCapture = (e: MouseEvent) => {
+  if ((e.target as HTMLElement).closest('button')) return
   if (suppressNextClick) {
     suppressNextClick = false
     e.preventDefault()

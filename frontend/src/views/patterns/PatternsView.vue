@@ -32,7 +32,7 @@ import { useResourceTags } from '@/composables/resources/useResourceTags'
 import { usePatternsList } from '@/composables/patterns/usePatternsList'
 
 const PAGE_SIZE = 12
-const DEFAULT_SORT: PatternSort = 'name_asc'
+const DEFAULT_SORT: PatternSort = 'date_desc'
 const { t } = useI18n()
 const SORT_OPTIONS = computed<{ value: PatternSort; label: string }[]>(() => [
   { value: 'name_asc', label: t('common.sort.nameAscending') },
@@ -169,7 +169,6 @@ const onBulkDeleted = () => {
 watch(
   [page, sort, filtersKey, search, () => authState.user?.id],
   (_, __, onCleanup) => {
-    stopSelecting()
     const activeSignal = { active: true }
     onCleanup(() => {
       activeSignal.active = false
@@ -371,6 +370,9 @@ watch(
       noun="pattern"
       :ids="selectedIds"
       :visible="showTrash"
+      :confirm-title="(count) => t(count === 1 ? 'patterns.deleteManyTitleSingular' : 'patterns.deleteManyTitlePlural', { count })"
+      :success-title="t('patterns.deletedMany')"
+      :success-description="(count) => t('patterns.deletedManyDescription', { count })"
       @cancelled="stopSelecting"
       @finished="onBulkDeleted"
     />

@@ -18,8 +18,9 @@ const props = withDefaults(
     margin?: number
     dimOutside?: boolean
     fill?: boolean
+    interactive?: boolean
   }>(),
-  { margin: 1.05, dimOutside: false, fill: false },
+  { margin: 1.05, dimOutside: false, fill: false, interactive: true },
 )
 
 const hasRealSize = computed(
@@ -77,7 +78,7 @@ const outsidePath = computed(() => `M0,0 H${W.value} V${H.value} H0 Z ${view.val
 
 <template>
   <ImagePreview
-    v-if="imageUrl"
+    v-if="imageUrl && interactive"
     :src="imageUrl"
     :alt="$t('patterns.piecePreview')"
     :shapes="allShapes || [points]"
@@ -118,4 +119,28 @@ const outsidePath = computed(() => `M0,0 H${W.value} V${H.value} H0 Z ${view.val
       </div>
     </template>
   </ImagePreview>
+  <div
+    v-else-if="imageUrl"
+    class="relative shrink-0 overflow-hidden aspect-square bg-muted/20"
+    :class="fill ? 'w-full' : 'w-32 h-32 sm:w-36 sm:h-36 rounded-xl border border-border/40'"
+  >
+    <svg
+      :viewBox="viewBoxStr"
+      preserveAspectRatio="none"
+      class="w-full h-full block"
+      :style="
+        rotation
+          ? { transformOrigin: '50% 50%', transform: `rotate(${rotation}deg)` }
+          : undefined
+      "
+    >
+      <image :href="imageUrl" x="0" y="0" :width="W" :height="H" preserveAspectRatio="none" />
+      <path v-if="dimOutside" :d="outsidePath" fill-rule="evenodd" class="fill-black/40" />
+      <polygon
+        :points="view.polygon"
+        class="fill-violet-500/20 stroke-violet-600 stroke-1"
+        vector-effect="non-scaling-stroke"
+      />
+    </svg>
+  </div>
 </template>

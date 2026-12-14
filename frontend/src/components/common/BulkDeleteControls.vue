@@ -13,6 +13,8 @@ const props = withDefaults(
     visible?: boolean
     description?: string
     successDescription?: (count: number) => string
+    confirmTitle?: (count: number) => string
+    successTitle?: string
   }>(),
   {
     visible: true,
@@ -102,9 +104,16 @@ const cancel = () => {
     :success-open="successOpen"
     :is-deleting="isDeleting"
     :error="error"
-    :title="$t('common.actions.deleteItemsTitle', { count: confirmCount, noun: plural })"
+    :title="
+      props.confirmTitle
+        ? props.confirmTitle(confirmCount)
+        : $t('common.actions.deleteItemsTitle', { count: confirmCount, noun: plural })
+    "
     :description="description ?? $t('common.confirmations.deleteDescription')"
-    :success-title="$t('common.actions.deleteSuccessTitle', { noun: plural })"
+    :success-title="
+      props.successTitle
+        ?? $t('common.actions.deleteSuccessTitle', { noun: plural })
+    "
     :success-description="
       successDescription
         ? successDescription(deletedCount)

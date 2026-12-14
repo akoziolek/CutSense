@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsOptional,
   IsArray,
@@ -92,6 +93,7 @@ export class CreateFabricDto {
   @IsOptional()
   @TransformJson()
   @IsArray()
+  @ArrayMaxSize(20)
   @IsInt({ each: true })
   @IsPositive({ each: true })
   tagIds?: number[];

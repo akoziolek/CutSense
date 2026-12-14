@@ -26,14 +26,33 @@ export function useSelection(contentRef: Ref<HTMLElement | null>) {
   const onClick = (e: MouseEvent) => {
     if (!selectionMode.value) return
     const target = e.target as HTMLElement
-    if (!contentRef.value?.contains(target)) return
-    if (target.closest('[data-resource-card]')) return
+    if (
+      target.closest(
+        [
+          '[data-resource-card]',
+          'button',
+          'a',
+          'input',
+          'textarea',
+          'select',
+          'label',
+          '[role="button"]',
+          '[role="menu"]',
+          '[role="menuitem"]',
+          '[role="dialog"]',
+          '[role="toolbar"]',
+          '[role="combobox"]',
+          '[role="option"]',
+        ].join(','),
+      )
+    ) {
+      return
+    }
     stopSelecting()
   }
   const onKeydown = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && selectionMode.value) stopSelecting()
   }
-
   onMounted(() => {
     window.addEventListener('click', onClick)
     window.addEventListener('keydown', onKeydown)

@@ -186,7 +186,6 @@ const onBulkDeleted = () => {
   resetOptions()
   void refetch()
 }
-watch([page, sort, search, () => JSON.stringify(filters.value)], stopSelecting)
 
 // ---------- list ----------
 const { data, showSkeleton, error, refetch } = usePagedList<OptimizationListResponse>({
@@ -438,7 +437,7 @@ const handleRename = async (name: string) => {
                     class="h-8 w-8"
                     :disabled="selectionMode"
                     :aria-label="t('optimizations.list.edit', { name: item.name })"
-                    @click="requestEdit(item)"
+                    @click.stop="requestEdit(item)"
                   >
                     <Pencil class="size-4" />
                   </Button>
@@ -448,7 +447,7 @@ const handleRename = async (name: string) => {
                     class="h-8 w-8 cursor-pointer text-destructive hover:bg-destructive/10 hover:text-destructive"
                     :disabled="selectionMode"
                     :aria-label="t('optimizations.list.delete', { name: item.name })"
-                    @click="requestDelete(item)"
+                    @click.stop="requestDelete(item)"
                   >
                     <Trash2 class="size-4" />
                   </Button>
@@ -512,6 +511,8 @@ const handleRename = async (name: string) => {
       noun="optimization"
       :ids="selectedIds"
       :visible="showTrash"
+      :confirm-title="(count) => t(count === 1 ? 'optimizations.list.deleteManyTitleSingular' : 'optimizations.list.deleteManyTitlePlural', { count })"
+      :success-title="t('optimizations.list.deletedMany')"
       :description="t('optimizations.list.deleteDescription')"
       :success-description="(count: number) => t('optimizations.list.bulkDeleted', { count })"
       @cancelled="stopSelecting"

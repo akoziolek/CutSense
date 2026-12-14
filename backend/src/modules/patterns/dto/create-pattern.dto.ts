@@ -25,7 +25,7 @@ import { ApiProperty } from '@nestjs/swagger';
 export class PieceInputDto {
   @IsInt()
   @Min(0)
-  @Max(19)
+  @Max(9)
   imageIndex!: number;
 
   @IsArray()
@@ -108,7 +108,7 @@ export class CreatePatternDto {
   @TransformJsonToInstance(PatternImageInputDto)
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(20)
+  @ArrayMaxSize(10)
   @ValidateNested({ each: true })
   @Type(() => PatternImageInputDto)
   images!: PatternImageInputDto[];

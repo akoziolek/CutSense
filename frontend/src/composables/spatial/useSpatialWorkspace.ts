@@ -1,4 +1,6 @@
 import { ref, computed, onMounted, onUnmounted, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { toast } from 'vue-sonner'
 import type { Point2D, PolygonEdge } from '@/types/geometry'
 import { getPointDistance, getPolygonEdges } from '@/utils/geometry'
 import { useSpatialHistory, type SpatialHistoryAction } from './useSpatialHistory'
@@ -24,6 +26,7 @@ interface useSpatialWorkspaceOptions {
 }
 
 export function useSpatialWorkspace(options: useSpatialWorkspaceOptions) {
+  const { t } = useI18n()
   const defaultPxPerMm = 1
   const {
     workspaceRef,
@@ -218,6 +221,8 @@ export function useSpatialWorkspace(options: useSpatialWorkspaceOptions) {
         points.value.splice(selectedPointIndex.value, 1)
         selectedPointIndex.value = null
         recordPointChange(beforeDelete, points.value)
+      } else {
+        toast.warning(t('spatial.minimumPointsRequired'))
       }
     } else if (selectedEdgeIndex.value !== null) {
       if (points.value.length >= 5) {
@@ -234,6 +239,8 @@ export function useSpatialWorkspace(options: useSpatialWorkspaceOptions) {
         }
         selectedEdgeIndex.value = null
         recordPointChange(beforeDelete, points.value)
+      } else {
+        toast.warning(t('spatial.minimumPointsRequired'))
       }
     } else if (onDeleteActiveShape) {
       onDeleteActiveShape()

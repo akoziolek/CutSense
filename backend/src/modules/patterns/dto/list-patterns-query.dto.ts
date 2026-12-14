@@ -24,11 +24,11 @@ export class ListPatternsQueryDto extends FilterableListQueryDto {
     description: 'Sort order: name A-Z / Z-A, newest / oldest first',
     enum: PatternSortOption,
     enumName: 'PatternSortOption',
-    default: PatternSortOption.NAME_ASC,
+    default: PatternSortOption.DATE_DESC,
   })
   @IsOptional()
   @IsEnum(PatternSortOption)
-  sort: PatternSortOption = PatternSortOption.NAME_ASC;
+  sort: PatternSortOption = PatternSortOption.DATE_DESC;
 
   @ApiPropertyOptional({
     description:

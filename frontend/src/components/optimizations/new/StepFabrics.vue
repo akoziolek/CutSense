@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Layers, Ruler } from 'lucide-vue-next'
 import type { Point2D } from '@/types/geometry'
@@ -40,7 +40,6 @@ const { state } = useAuth()
 const { t } = useI18n()
 const isLoggedIn = computed(() => state.user !== null)
 const { patternPieces, patternDetails, load, loadError: patternLoadError } = useOptimizationSetup()
-onMounted(load)
 
 const previewsById = computed(() => {
   if (!patternDetails.value) return new Map()
@@ -87,23 +86,86 @@ const previewsById = computed(() => {
 
 // ---------- 1. pieces ----------
 const selected = ref<string[]>([])
+const activeFabricKey = ref<string | null>(null)
 const hasSelection = computed(() => selected.value.length > 0)
 const isSelected = (key: string) => selected.value.includes(key)
-const toggle = (key: string) =>
-  (selected.value = isSelected(key)
+const toggle = (key: string) => {
+  if (activeFabricKey.value) {
+    const piece = store.pieces.find((item) => item.key === key)
+    if (!piece) return
+    const fabricKey = activeFabricKey.value
+    store.assignPieces([key], piece.fabricKey === fabricKey ? null : fabricKey)
+    if (!store.fabricPool.some((fabric) => fabric.key === fabricKey)) {
+      activeFabricKey.value = null
+    }
+    return
+  }
+  selected.value = isSelected(key)
     ? selected.value.filter((k) => k !== key)
-    : [...selected.value, key])
-const selectAll = () => (selected.value = store.pieces.map((p) => p.key))
+    : [...selected.value, key]
+}
+const selectFabric = (fabricKey: string) => {
+  activeFabricKey.value = activeFabricKey.value === fabricKey ? null : fabricKey
+  if (activeFabricKey.value) clearSelection()
+}
+const activePieces = computed(() =>
+  store.pieces.filter((p) => p.normalCount + p.mirroredCount > 0),
+)
+const selectAll = () => (selected.value = activePieces.value.map((p) => p.key))
 const selectUnassigned = () =>
-  (selected.value = store.pieces.filter((p) => !p.fabricKey).map((p) => p.key))
+  (selected.value = activePieces.value.filter((p) => !p.fabricKey).map((p) => p.key))
 const clearSelection = () => (selected.value = [])
-const selectGroup = (keys: string[]) => {
-  const allGroupSelected =
-    keys.length > 0 && keys.length === selected.value.length && keys.every((k) => isSelected(k))
-  selected.value = allGroupSelected ? [] : [...keys]
+const handleOutsidePointerDown = (event: PointerEvent) => {
+  if (fabricDialogOpen.value) return
+  const target = event.target
+  if (!(target instanceof Element)) {
+    clearSelection()
+    activeFabricKey.value = null
+    return
+  }
+  if (target.closest('[data-fabric-piece-card], [data-fabric-groups-panel]')) return
+  clearSelection()
+  activeFabricKey.value = null
 }
 
-const unassignedCount = computed(() => store.pieces.filter((p) => !p.fabricKey).length)
+onMounted(() => {
+  void load()
+  document.addEventListener('pointerdown', handleOutsidePointerDown)
+})
+
+const unassignedCount = computed(
+  () => activePieces.value.filter((p) => !p.fabricKey).length,
+)
+const assignedSelectedCount = computed(
+  () => {
+    if (activeFabricKey.value) {
+      return store.piecesPerFabric.get(activeFabricKey.value)?.length ?? 0
+    }
+    return activePieces.value.filter((p) => isSelected(p.key) && p.fabricKey !== null).length
+  },
+)
+const unassignSelected = () => {
+  if (activeFabricKey.value) {
+    unassignFabric(activeFabricKey.value)
+    return
+  }
+  store.assignPieces(
+    selected.value.filter((key) =>
+      activePieces.value.some((piece) => piece.key === key && piece.fabricKey !== null),
+    ),
+    null,
+  )
+}
+const unassignFabric = (fabricKey: string) => {
+  store.assignPieces(store.piecesPerFabric.get(fabricKey) ?? [], null)
+  if (activeFabricKey.value === fabricKey) activeFabricKey.value = null
+}
+const unassignPiece = (pieceKey: string) => {
+  store.assignPieces([pieceKey], null)
+  if (activeFabricKey.value && !store.fabricPool.some((fabric) => fabric.key === activeFabricKey.value)) {
+    activeFabricKey.value = null
+  }
+}
 
 const labelOfFabric = (fabricKey: string | null) => {
   const fabric = store.fabricPool.find((f) => f.key === fabricKey)
@@ -127,6 +189,7 @@ const fabricPillClass = (fabricKey: string | null) => {
 const assign = (fabricKey: string) => {
   store.assignPieces(selected.value, fabricKey)
   clearSelection()
+  activeFabricKey.value = fabricKey
 }
 
 const size = reactive({ width: '', height: '' })
@@ -159,31 +222,60 @@ const customPreview = computed(() => {
   return { w, h }
 })
 const canAddCustom = computed(
-  () => hasSelection.value && isValidFabricSideCm(size.width) && isValidFabricSideCm(size.height),
+  () =>
+    hasSelection.value &&
+    isValidFabricSideCm(size.width) &&
+    isValidFabricSideCm(size.height),
 )
 const assignCustom = () => {
   if (!canAddCustom.value) return
   assign(store.addCustomFabric(size.width, size.height, customGrainline.value))
   size.width = size.height = ''
   customGrainline.value = 0
-  fabricDialogView.value = null
+  closeFabricDialog()
 }
 
 const libraryPick = ref<SelectedItem | null>(null)
 const fabricDialogView = ref<'source' | 'custom' | 'library' | null>(null)
-const fabricDialogOpen = computed(() => fabricDialogView.value !== null)
+const fabricDialogOpen = ref(false)
+let fabricDialogCloseTimer: ReturnType<typeof setTimeout> | null = null
+const clearFabricDialogCloseTimer = () => {
+  if (fabricDialogCloseTimer) {
+    clearTimeout(fabricDialogCloseTimer)
+    fabricDialogCloseTimer = null
+  }
+}
+const closeFabricDialog = () => {
+  clearFabricDialogCloseTimer()
+  fabricDialogOpen.value = false
+  fabricDialogCloseTimer = setTimeout(() => {
+    fabricDialogView.value = null
+    fabricDialogCloseTimer = null
+  }, 200)
+}
 const openFabricDialog = () => {
-  if (hasSelection.value) fabricDialogView.value = 'source'
+  if (!hasSelection.value) return
+  clearFabricDialogCloseTimer()
+  fabricDialogView.value = isLoggedIn.value ? 'source' : 'custom'
+  fabricDialogOpen.value = true
 }
 const setFabricDialogOpen = (open: boolean) => {
-  if (!open) fabricDialogView.value = null
+  if (open) {
+    openFabricDialog()
+  } else {
+    closeFabricDialog()
+  }
 }
 const assignLibrary = () => {
   if (!libraryPick.value || !hasSelection.value) return
   assign(store.addLibraryFabric(libraryPick.value))
   libraryPick.value = null
-  fabricDialogView.value = null
+  closeFabricDialog()
 }
+onBeforeUnmount(() => {
+  clearFabricDialogCloseTimer()
+  document.removeEventListener('pointerdown', handleOutsidePointerDown)
+})
 const handleLibraryEnter = (event: KeyboardEvent) => {
   if (fabricDialogView.value !== 'library') return
   const target = event.target instanceof HTMLElement ? event.target : null
@@ -259,7 +351,9 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
       <div class="w-full min-w-0 space-y-3 lg:col-start-1 lg:row-start-2">
         <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           <PieceSelectCard
-            v-for="item in store.numberedPieces"
+            v-for="item in store.numberedPieces.filter(
+              (item) => item.piece.normalCount + item.piece.mirroredCount > 0,
+            )"
             :key="item.piece.key"
             :label="
               t('optimizations.pieceLabel', {
@@ -273,8 +367,16 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
             :mirrored-count="item.piece.mirroredCount"
             :fabric-label="labelOfFabric(item.piece.fabricKey)"
             :fabric-pill-class="fabricPillClass(item.piece.fabricKey)"
-            :selected="isSelected(item.piece.key)"
+            :selected="
+              activeFabricKey
+                ? item.piece.fabricKey === activeFabricKey
+                : isSelected(item.piece.key)
+            "
+            :active-fabric-match="
+              activeFabricKey !== null && item.piece.fabricKey === activeFabricKey
+            "
             @toggle="toggle(item.piece.key)"
+            @unassign="unassignPiece(item.piece.key)"
           />
         </div>
         <p v-if="patternLoadError" class="text-xs text-destructive" role="alert">
@@ -285,8 +387,12 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
       <FabricGroupsPanel
         class="lg:col-start-2 lg:row-start-2"
         :can-add-fabric="hasSelection"
-        @select-group="selectGroup"
+        :can-unassign-selected="assignedSelectedCount > 0"
+        :active-fabric-key="activeFabricKey"
+        @select-fabric="selectFabric"
         @add-fabric="openFabricDialog"
+        @unassign-selected="unassignSelected"
+        @unassign-fabric="unassignFabric"
       />
     </section>
 
@@ -333,7 +439,10 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
         <div v-if="fabricDialogView === 'source'" class="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
-            class="flex w-full min-w-0 flex-col justify-start space-y-3 rounded-md border border-muted bg-card p-4 text-left shadow-xs transition-colors hover:border-border hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+            :class="[
+              'flex w-full min-w-0 flex-col justify-start space-y-3 rounded-md border border-muted bg-card p-4 text-left shadow-xs transition-colors hover:border-border hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
+              !isLoggedIn ? 'sm:col-span-2' : '',
+            ]"
             @click="fabricDialogView = 'custom'"
           >
             <div
@@ -402,6 +511,7 @@ const handleLibraryEnter = (event: KeyboardEvent) => {
               <SidebarThreadDirection
                 :thread-angle="customGrainline"
                 :title="t('optimizations.fabricGrainline')"
+                readonly
                 @update:thread-angle="(angle: number) => (customGrainline = angle)"
               />
               <p v-if="sizeInvalid" class="text-xs text-destructive" role="alert">

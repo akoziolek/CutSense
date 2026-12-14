@@ -90,6 +90,17 @@ describe('CreatePatternDto (ValidationPipe)', () => {
     ['tag > 20 chars', { tags: JSON.stringify(['a'.repeat(21)]) }],
     ['empty images array', { images: JSON.stringify([]) }],
     [
+      'too many images (> 10)',
+      {
+        images: JSON.stringify(
+          Array.from({ length: 11 }, () => ({
+            imageWidthMm: 800,
+            imageHeightMm: 600,
+          })),
+        ),
+      },
+    ],
+    [
       'non-positive image dimension',
       { images: JSON.stringify([{ imageWidthMm: 0, imageHeightMm: 100 }]) },
     ],
@@ -172,6 +183,7 @@ describe('EditPatternDto (ValidationPipe)', () => {
     ['malformed tagIds JSON', { tagIds: '[1,' }],
     ['non-array tagIds JSON', { tagIds: '{"id":1}' }],
     ['non-positive tagId', { tagIds: [0] }],
+    ['more than 20 tagIds', { tagIds: Array.from({ length: 21 }, (_, i) => i + 1) }],
     ['float tagId', { tagIds: [1.5] }],
     ['empty name', { name: '' }],
     ['description > 400 chars', { description: 'a'.repeat(401) }],

@@ -13,9 +13,11 @@ const props = withDefaults(
   defineProps<{
     threadAngle?: number
     title?: string
+    readonly?: boolean
   }>(),
   {
     threadAngle: 0,
+    readonly: false,
   },
 )
 
@@ -72,7 +74,13 @@ const threadAngles = [0, 45, 90, 135, 180, 225, 270, 315]
             />
           </div>
 
-          <DropdownMenu :modal="false">
+          <div
+            v-if="props.readonly"
+            class="w-24 h-8 px-2.5 flex items-center justify-center text-xs font-mono font-semibold bg-muted/40 border border-border rounded-lg"
+          >
+            {{ props.threadAngle }}°
+          </div>
+          <DropdownMenu v-else :modal="false">
             <DropdownMenuTrigger as-child>
               <Button
                 type="button"

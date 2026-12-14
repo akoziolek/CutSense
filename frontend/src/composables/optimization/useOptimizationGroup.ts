@@ -3,7 +3,9 @@ import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { api, apiBlob, ApiError } from '@/api/client'
 import type { OptimizationView } from '@/types/optimization'
-import { polygonAreaMm2 } from '@/utils/geometry'
+import { polygonAreaMm2, validateAllPiecesPlacement } from '@/utils/geometry'
+import { useSpatialHistory } from '@/composables/spatial/useSpatialHistory'
+import { syncOptimizationPlacement } from './syncOptimizationPlacement'
 
 export interface GroupSource {
   kind: 'runs' | 'saved'
@@ -23,6 +25,29 @@ export function useOptimizationGroup(source: ComputedRef<GroupSource>) {
   const isRenaming = ref(false)
   const renameError = ref('')
   const downloadingKey = ref<string | null>(null)
+  const placementHistories = new Map<
+    string,
+    ReturnType<typeof useSpatialHistory>
+  >()
+  let placementSyncQueue: Promise<void> = Promise.resolve()
+
+  const itemHistoryKey = (itemIndex: number) => {
+    const opt = items.value[itemIndex]
+    return opt ? String(opt.runId ?? opt.id ?? itemIndex) : String(itemIndex)
+  }
+
+  const historyFor = (itemIndex: number) => {
+    const key = itemHistoryKey(itemIndex)
+    if (!placementHistories.has(key)) placementHistories.set(key, useSpatialHistory())
+    return placementHistories.get(key)!
+  }
+
+  const clearPlacementHistory = () => {
+    placementHistories.forEach((history) => history.clear())
+  }
+
+  const canUndo = (itemIndex: number) => historyFor(itemIndex).canUndo
+  const canRedo = (itemIndex: number) => historyFor(itemIndex).canRedo
 
   const pathFor = (kind: GroupSource['kind'], id: string) =>
     kind === 'runs'
@@ -36,7 +61,10 @@ export function useOptimizationGroup(source: ComputedRef<GroupSource>) {
     try {
       const { kind, ids } = source.value
       const result = await Promise.all(ids.map((id) => api<OptimizationView>(pathFor(kind, id))))
-      if (signal.active) items.value = result
+      if (signal.active) {
+        clearPlacementHistory()
+        items.value = result
+      }
     } catch (e) {
       if (signal.active) {
         isNotFound.value = e instanceof ApiError && e.status === 404
@@ -116,6 +144,106 @@ export function useOptimizationGroup(source: ComputedRef<GroupSource>) {
     }
   }
 
+  const applyAndSyncPlacement = (
+    itemIndex: number,
+    index: number,
+    x: number,
+    y: number,
+  ): Promise<boolean> => {
+    const opt = items.value[itemIndex]
+    if (!opt || source.value.kind !== 'runs' || opt.isSaved) return Promise.resolve(false)
+
+    const target = opt.placements[index]
+    if (!target) return Promise.resolve(false)
+
+    const runId = opt.runId
+    if (!runId) return Promise.resolve(false)
+
+    const task = placementSyncQueue.then(async () => {
+      const result = await syncOptimizationPlacement({
+        optimization: opt,
+        runId,
+        index,
+        x,
+        y,
+        isValid: (updatedOptimization) => {
+          const boundary = updatedOptimization.fabric.boundary ?? []
+          const width =
+            updatedOptimization.fabric.widthMm ??
+            updatedOptimization.fabric.imageWidthMm ??
+            0
+          const height =
+            updatedOptimization.fabric.lengthMm ??
+            updatedOptimization.fabric.imageHeightMm ??
+            0
+          const fabricBoundary: [number, number][] =
+            boundary.length >= 3
+              ? boundary.map(({ x, y }) => [x, y])
+              : [
+                  [0, 0],
+                  [width, 0],
+                  [width, height],
+                  [0, height],
+                ]
+          const piecesPoints = updatedOptimization.placements
+            .filter((piece) => piece.polygon.length >= 3)
+            .map((piece) =>
+              piece.polygon.map(({ x: px, y: py }) => [px, py] as [number, number]),
+            )
+          return validateAllPiecesPlacement({
+            piecesPoints,
+            fabricBoundary,
+            totalAllowanceMm:
+              updatedOptimization.seamAllowanceMm +
+              updatedOptimization.cuttingAllowanceMm,
+          }).every((result) => result.valid)
+        },
+      })
+      if (result.ok) {
+        if (items.value[itemIndex]) items.value[itemIndex] = result.updated!
+        return true
+      }
+      if (items.value[itemIndex]) items.value[itemIndex] = result.previous
+      toast.error(
+        result.error instanceof ApiError ? result.error.body.message : t('optimizations.updateFailed'),
+      )
+      return false
+    })
+
+    placementSyncQueue = task.then(() => undefined)
+    return task
+  }
+
+  const movePlacement = async (
+    itemIndex: number,
+    index: number,
+    nextX: number,
+    nextY: number,
+  ): Promise<boolean> => {
+    const target = items.value[itemIndex]?.placements[index]
+    if (!target) return false
+
+    const prevX = target.x
+    const prevY = target.y
+    if (prevX === nextX && prevY === nextY) return true
+
+    const ok = await applyAndSyncPlacement(itemIndex, index, nextX, nextY)
+    if (ok) {
+      historyFor(itemIndex).recordAction({
+        undo: () => {
+          void applyAndSyncPlacement(itemIndex, index, prevX, prevY)
+        },
+        redo: () => {
+          void applyAndSyncPlacement(itemIndex, index, nextX, nextY)
+        },
+      })
+    }
+    return ok
+  }
+
+  const undoPlacement = (itemIndex: number) => historyFor(itemIndex).undo()
+  const redoPlacement = (itemIndex: number) => historyFor(itemIndex).redo()
+
   // prints one fabric only
   const downloadPdf = async (
     opt: OptimizationView,
@@ -166,6 +294,12 @@ export function useOptimizationGroup(source: ComputedRef<GroupSource>) {
     isRenaming,
     renameError,
     downloadingKey,
+    canUndo,
+    canRedo,
+    clearPlacementHistory,
+    movePlacement,
+    undoPlacement,
+    redoPlacement,
     fetchAll,
     saveAll,
     rename,

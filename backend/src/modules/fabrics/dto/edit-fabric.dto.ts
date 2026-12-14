@@ -1,4 +1,5 @@
 import {
+  ArrayMaxSize,
   IsArray,
   IsInt,
   IsString,
@@ -36,6 +37,7 @@ export class EditFabricDto {
   @IsOptional()
   @TransformJson()
   @IsArray()
+  @ArrayMaxSize(20)
   @IsInt({ each: true })
   @IsPositive({ each: true })
   tagIds?: number[];

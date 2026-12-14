@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed, reactive } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Copy, Trash2, Info } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,8 +12,9 @@ import PatternPiecePreview from '@/components/patterns/PatternPiecePreview.vue'
 import type { PieceImageSource, Point2D } from '@/types/geometry'
 import type { OptimizationPieceConfig } from '@/types/optimization'
 import { MAX_PIECE_COPIES } from '@/utils/optimizationConfig'
+import { useOptimizationAddingStore } from '@/stores/addingOptimizationStore'
 
-defineProps<{
+const props = defineProps<{
   piece: OptimizationPieceConfig
   label: string
   points: Point2D[]
@@ -24,9 +27,31 @@ defineProps<{
 
 const emit = defineEmits<{
   (e: 'update', partial: Partial<Omit<OptimizationPieceConfig, 'key'>>): void
+  (
+    e: 'quantityInvalid',
+    key: 'normalCount' | 'mirroredCount',
+    invalid: boolean,
+    rawValue?: string,
+  ): void
   (e: 'duplicate'): void
   (e: 'remove'): void
 }>()
+const { t } = useI18n()
+const store = useOptimizationAddingStore()
+
+const initialRaw = (key: 'normalCount' | 'mirroredCount') =>
+  store.getPieceQuantityRaw(props.piece.key, key) ?? String(props.piece[key])
+
+const rawValues = reactive<Record<'normalCount' | 'mirroredCount', string>>({
+  normalCount: initialRaw('normalCount'),
+  mirroredCount: initialRaw('mirroredCount'),
+})
+
+const isFieldInvalid = (key: 'normalCount' | 'mirroredCount') =>
+  store.getPieceQuantityRaw(props.piece.key, key) !== null
+const isSkipped = computed(
+  () => props.piece.normalCount + props.piece.mirroredCount === 0,
+)
 
 const quantityFields = [
   { key: 'normalCount', label: 'normal' },
@@ -34,15 +59,24 @@ const quantityFields = [
 ] as const
 
 const onQuantity = (key: (typeof quantityFields)[number]['key'], raw: string | number) => {
-  const parsed = parseInt(String(raw), 10)
-  if (Number.isNaN(parsed)) return
-  const value = Math.min(MAX_PIECE_COPIES, Math.max(0, parsed))
-  emit('update', { [key]: value })
+  rawValues[key] = String(raw)
+  if (raw === '') {
+    emit('quantityInvalid', key, true, '')
+    return
+  }
+  const parsed = Number(raw)
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > MAX_PIECE_COPIES) {
+    emit('quantityInvalid', key, true, String(raw))
+    return
+  }
+  emit('quantityInvalid', key, false, String(parsed))
+  emit('update', { [key]: parsed })
 }
 </script>
 
 <template>
   <article
+    :class="isSkipped ? 'opacity-60' : ''"
     class="flex flex-col items-center gap-5 overflow-hidden rounded-md border border-muted bg-card p-4 shadow-xs transition-all hover:shadow-md sm:p-5 xl:flex-row xl:items-start"
   >
     <PatternPiecePreview
@@ -58,9 +92,17 @@ const onQuantity = (key: (typeof quantityFields)[number]['key'], raw: string | n
       <div
         class="mb-4 flex items-center justify-between gap-4 border-b border-border/60 dark:border-muted pb-2"
       >
-        <h2 class="truncate text-xl font-bold font-inter tracking-tight text-foreground">
-          {{ label }}
-        </h2>
+        <div class="flex min-w-0 items-center gap-2">
+          <h2 class="truncate text-xl font-bold font-inter tracking-tight text-foreground">
+            {{ label }}
+          </h2>
+          <span
+            v-if="isSkipped"
+            class="shrink-0 rounded-full border border-muted bg-muted/50 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+          >
+            {{ $t('optimizations.skipped') }}
+          </span>
+        </div>
         <div class="flex shrink-0 items-center gap-1.5">
           <Button
             type="button"
@@ -107,22 +149,28 @@ const onQuantity = (key: (typeof quantityFields)[number]['key'], raw: string | n
                 type="number"
                 min="0"
                 :max="MAX_PIECE_COPIES"
-                :model-value="piece[field.key]"
+                :aria-invalid="isFieldInvalid(field.key)"
+                :model-value="rawValues[field.key]"
+                :class="
+                  isFieldInvalid(field.key)
+                    ? 'border-destructive focus-visible:ring-destructive'
+                    : ''
+                "
                 class="h-8 w-14 border border-border bg-background text-center font-mono text-xs font-semibold focus-visible:ring-2 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 @input="
                   (e: Event) => {
                     const target = e.target as HTMLInputElement
-                    const sanitized = target.value.replace(/[^0-9]/g, '')
-                    target.value = sanitized
-                    onQuantity(field.key, sanitized)
+                    onQuantity(field.key, target.value)
                   }
                 "
                 @blur="
                   (e: Event) => {
                     const target = e.target as HTMLInputElement
                     if (target.value === '') {
+                      rawValues[field.key] = '0'
                       emit('update', { [field.key]: 0 })
-                      target.value = String(piece[field.key])
+                      emit('quantityInvalid', field.key, false)
+                      target.value = '0'
                     }
                   }
                 "
@@ -130,11 +178,13 @@ const onQuantity = (key: (typeof quantityFields)[number]['key'], raw: string | n
             </label>
           </div>
           <p
-            v-if="piece.normalCount + piece.mirroredCount === 0"
-            class="max-w-[16rem] text-xs text-destructive"
+            v-for="field in quantityFields"
+            v-show="isFieldInvalid(field.key)"
+            :key="`error-${field.key}`"
+            class="text-[11px] text-destructive leading-tight"
             role="alert"
           >
-            {{ $t('optimizations.pieceNeedsCopy') }}
+            {{ t('optimizations.pieceCopyRangeError', { min: 0, max: MAX_PIECE_COPIES }) }}
           </p>
         </div>
 

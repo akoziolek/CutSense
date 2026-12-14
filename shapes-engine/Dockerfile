@@ -3,7 +3,8 @@ FROM python:3.12-slim AS base
 WORKDIR /app
 
 ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    YOLO_CONFIG_DIR=/tmp/Ultralytics
 
 # download extra dependencies for opencv that ultralytics uses
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -23,21 +24,24 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --index-strategy unsafe-best-match \
     -r requirements.txt
 
+RUN useradd --create-home --uid 10001 app
+
 FROM base AS development
 COPY . .
 EXPOSE 8000
 CMD ["uvicorn", "main:app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8000", "--reload"]
 
 FROM base AS production
-
-ENV YOLO_CONFIG_DIR=/tmp/Ultralytics
-
-COPY . .
-
-RUN test -f weights/best.pt
-
-RUN useradd --create-home --uid 10001 app
+COPY --chown=app:app . .
 USER app
-
+RUN test -r weights/best.pt
 EXPOSE 8000
 CMD ["uvicorn", "main:app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8000"]
+
+FROM base AS test
+ENV INTERNAL_API_KEY=test-api-key \
+    PYTHONPATH=/app/src
+COPY --chown=app:app . .
+USER app
+RUN test -r weights/best.pt
+CMD ["pytest", "-v"]

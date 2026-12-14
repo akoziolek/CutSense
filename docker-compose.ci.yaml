@@ -1,0 +1,29 @@
+services:
+  s3:
+    image: localstack/localstack:latest
+
+  backend:
+    env_file: !reset []
+    environment:
+      NODE_ENV: test
+      JWT_SECRET: ${JWT_SECRET}
+      FRONTEND_URL: ${FRONTEND_URL}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
+
+  cypress:
+    image: cypress/included:14.0.0
+    profiles: ["e2e"]
+    working_dir: /e2e
+    volumes:
+      - ./frontend:/e2e
+    environment:
+      CYPRESS_baseUrl: http://frontend:5173
+    entrypoint: /bin/sh
+    command: -c '[ -d /e2e/node_modules ] || ln -s "$(npm root -g)" /e2e/node_modules && cypress run --e2e --browser chrome'
+    depends_on:
+      backend:
+        condition: service_started
+      frontend:
+        condition: service_started

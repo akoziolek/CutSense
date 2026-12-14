@@ -22,6 +22,10 @@ COPY . .
 EXPOSE 3000
 CMD ["npm", "run", "start:dev"]
 
+FROM base AS test
+COPY . .
+CMD ["sh", "-c", "npm run lint && npm run test"]
+
 FROM base AS builder
 COPY . .
 RUN npm run build

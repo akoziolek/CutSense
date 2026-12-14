@@ -28,10 +28,10 @@ def _extract_color_stats(
     x_min, x_max, y_min, y_max = _get_center_coord(width, height, center_box_ratio)
     center_pixels = _get_center(lab, width, height, center_box_ratio)
 
-    bg_median = np.median(border_pixels, axis=0)
-    fg_median = np.median(center_pixels, axis=0)
+    bg_median = np.median(border_pixels, axis=0) if len(border_pixels) else np.zeros(3, dtype=np.float32)
+    fg_median = np.median(center_pixels, axis=0) if len(center_pixels) else bg_median.copy()
 
     center_bgr = small_image[y_min:y_max, x_min:x_max]
-    color_std = float(np.std(center_bgr, axis=(0, 1)).mean())
+    color_std = 0.0 if center_bgr.size == 0 else float(np.std(center_bgr, axis=(0, 1)).mean())
 
     return lab, bg_median, fg_median, color_std

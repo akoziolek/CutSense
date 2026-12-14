@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, type PropType } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createPinia } from 'pinia'
 import { ApiError, api } from '@/api/client'
 import i18n from '@/i18n'
 interface MetaItem {
@@ -8,6 +9,11 @@ interface MetaItem {
   value?: string
 }
 import PatternView from './PatternView.vue'
+
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useRoute: () => ({ params: {} }),
+}))
 
 vi.mock('@/api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api/client')>()
@@ -87,17 +93,28 @@ const GridLayoutStub = defineComponent({
   },
 })
 
+const EmptyStub = defineComponent({
+  setup() {
+    return () => h('div')
+  },
+})
+
 const mountView = (id = '1') => {
   i18n.global.locale.value = 'en'
   return mount(PatternView, {
     props: { id },
     global: {
-      plugins: [i18n],
+      plugins: [createPinia(), i18n],
       stubs: {
         GridLayout: GridLayoutStub,
         PageHeader: PageHeaderStub,
         DetailsCard: DetailsCardStub,
         PatternPiecesCarousel: PatternPiecesCarouselStub,
+        PatternRating: EmptyStub,
+        PatternPieceCard: EmptyStub,
+        DetailsActions: EmptyStub,
+        FavouriteButton: EmptyStub,
+        DeleteDialogs: EmptyStub,
         ErrorState: ErrorStateStub,
         Button: ButtonStub,
         RouterLink: RouterLinkStub,
@@ -157,7 +174,7 @@ describe('PatternView', () => {
     expect(wrapper.text()).toContain('summer')
     expect(wrapper.text()).toContain('tops')
     expect(wrapper.text()).toContain(
-      `Added: ${new Date(pattern.createdAt).toLocaleDateString('en-US')}`,
+      `Added: ${new Date(pattern.createdAt).toLocaleDateString()}`,
     )
     expect(wrapper.text()).toContain('Size: XS')
     expect(wrapper.text()).toContain('Visibility: Private')
@@ -191,7 +208,8 @@ describe('PatternView', () => {
     const wrapper = mountView()
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Min. fabric length: 1.25 m (on 1.40 m wide fabric)')
+    expect(wrapper.text()).toContain('Min. fabric size:')
+    expect(wrapper.text()).toMatch(/1\.40[\s\u00a0]*m\s*×\s*1\.25[\s\u00a0]*m/)
   })
 
   it('keeps the minimum-size row visible when the calculation is unavailable', async () => {
@@ -200,7 +218,7 @@ describe('PatternView', () => {
     const wrapper = mountView()
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Min. fabric length: Calculation unavailable')
+    expect(wrapper.text()).toContain('Min. fabric size: Calculation unavailable')
   })
 
   it('passes empty tags and no description to the details card', async () => {

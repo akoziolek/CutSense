@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import List, Optional, cast
 import numpy as np
+import cv2
 from ultralytics import YOLO
 from ultralytics.engine.results import Results
 
@@ -13,7 +14,7 @@ from utils.aruco_calibration import (
 )
 from utils.visualize_countours import visualize_and_save
 from utils.prepare_pixels import _decode_and_validate_image
-from utils.process_contours import _simplify_contour, _normalize_points_to_pct
+from utils.process_contours import _is_simple_polygon, _simplify_contour, _normalize_points_to_pct
 
 # for now local placement of weights
 MODEL_PATH = Path(__file__).resolve().parent.parent.parent / "weights" / "best.pt"
@@ -36,14 +37,29 @@ def analyze_pattern_shape(image_bytes: bytes) -> ShapeAnalysisResult:
     model = _load_model()
     # params = confidence threshold, Intersection over Union (iou) - when two intersecting shapes mean that they are one
     results = cast(List[Results], model.predict(source=analysis_image, conf=0.42, iou=0.45, verbose=False))
+    if not results:
+        return finalize_calibrated_result(calibration, [])
+
     result = results[0]
 
     shapes: List[List[PointPCT]] = []
 
-    if result.masks is not None:
-        for mask in result.masks.xy:
-            pts_px = mask.astype(np.int32)
+    boxes = getattr(result, "boxes", None)
+    if boxes is not None and len(boxes) == 0:
+        return finalize_calibrated_result(calibration, [])
+
+    masks = getattr(result, "masks", None)
+    if masks is not None:
+        mask_polygons = getattr(masks, "xy", None)
+        if mask_polygons is None:
+            return finalize_calibrated_result(calibration, [])
+        for mask in mask_polygons:
+            if mask is None:
+                continue
+            pts_px = np.asarray(mask).astype(np.int32)
             if len(pts_px) < 3:
+                continue
+            if not _is_simple_polygon(pts_px):
                 continue
             # check if shape is for sure not in calibration pdf area or synthetic warp border
             if is_contour_inside_masked_polygons(pts_px, calibration.masked_polygons):
@@ -51,7 +67,15 @@ def analyze_pattern_shape(image_bytes: bytes) -> ShapeAnalysisResult:
             if is_contour_outside_valid_photo(pts_px, calibration.valid_photo_polygon):
                 continue
 
-            approx_pts = _simplify_contour(pts_px, frame_size=(img_h, img_w), max_points=20, epsilon_ratio=0.004)
+            try:
+                approx_pts = _simplify_contour(
+                    pts_px,
+                    frame_size=(img_h, img_w),
+                    max_points=20,
+                    epsilon_ratio=0.004,
+                )
+            except (cv2.error, ValueError):
+                continue
             pattern_points = _normalize_points_to_pct(approx_pts, img_w, img_h)
 
             if len(pattern_points) >= 3:

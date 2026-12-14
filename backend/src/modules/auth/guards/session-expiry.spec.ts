@@ -60,12 +60,6 @@ describe('Session and tokens expiration', () => {
   });
 
   describe('registration token (15 minutes)', () => {
-    const newToken = async () => {
-      const result = await service.handleGoogleCallback(profile);
-      if (result.status !== 'new') throw new Error('expected a new user');
-      return result.registrationToken;
-    };
-
     it('registration with expired token does not save anything', async () => {
       const create = vi.fn();
       const svc = new AuthService(

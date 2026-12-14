@@ -105,7 +105,8 @@ services:
       SHAPES_ENGINE_URL: ${SHAPES_ENGINE_URL}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY}
     env_file:
-      - ./backend/.env
+      - path: ./backend/.env
+        required: false
     depends_on:
       db:
         condition: service_healthy

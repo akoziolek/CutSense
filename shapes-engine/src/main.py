@@ -9,13 +9,13 @@ from segmentation.boundary_detection_pattern import analyze_pattern_shape
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
 API_KEY_NAME = "X-API-Key"
 api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
-EXPECTED_API_KEY = os.environ["INTERNAL_API_KEY"]
+EXPECTED_API_KEY = os.environ.get("INTERNAL_API_KEY", "")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 
 async def verify_api_key(api_key: str | None = Security(api_key_header)) -> None:
-    if not api_key or not secrets.compare_digest(api_key, EXPECTED_API_KEY):
+    if not EXPECTED_API_KEY or not api_key or not secrets.compare_digest(api_key, EXPECTED_API_KEY):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or missing API key",

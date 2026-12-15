@@ -7,6 +7,52 @@ import { useSpatialHistory } from '@/composables/spatial/useSpatialHistory'
 import { validateAllPiecesPlacement } from '@/utils/geometry'
 import { syncOptimizationPlacement } from './syncOptimizationPlacement'
 
+function getOptimizationLayoutIssueSummary(opt: OptimizationView) {
+  if (opt.isSaved) {
+    return { outOfBoundsCount: 0, overlapCount: 0, isIncomplete: false }
+  }
+
+  const boundary = opt.fabric.boundary ?? []
+  const fabricBoundary: [number, number][] =
+    boundary.length >= 3
+      ? boundary.map(({ x, y }) => [x, y])
+      : [
+          [0, 0],
+          [opt.fabric.widthMm ?? 0, 0],
+          [opt.fabric.widthMm ?? 0, opt.fabric.lengthMm ?? 0],
+          [0, opt.fabric.lengthMm ?? 0],
+        ]
+
+  const piecesPoints = (opt.placements ?? [])
+    .filter((p) => p.polygon && p.polygon.length >= 3)
+    .map((p) => p.polygon.map(({ x, y }): [number, number] => [x, y]))
+
+  if (piecesPoints.length === 0 || fabricBoundary.length < 3) {
+    return { outOfBoundsCount: 0, overlapCount: 0, isIncomplete: false }
+  }
+
+  const validations = validateAllPiecesPlacement({
+    piecesPoints,
+    fabricBoundary,
+    totalAllowanceMm: opt.seamAllowanceMm + opt.cuttingAllowanceMm,
+  })
+
+  let outOfBoundsCount = 0
+  let overlapCount = 0
+  for (const result of validations) {
+    if (!result.valid) {
+      if (result.reason === 'out_of_bounds') outOfBoundsCount += 1
+      else overlapCount += 1
+    }
+  }
+
+  return {
+    outOfBoundsCount,
+    overlapCount,
+    isIncomplete: outOfBoundsCount > 0 || overlapCount > 0,
+  }
+}
+
 export function useOptimizationRun(
   isSavedRoute: ComputedRef<boolean>,
   resourceId: ComputedRef<string>,
@@ -80,49 +126,9 @@ export function useOptimizationRun(
 
   const layoutIssueSummary = computed(() => {
     const opt = optimization.value
-    if (!opt || opt.isSaved) {
-      return { outOfBoundsCount: 0, overlapCount: 0, isIncomplete: false }
-    }
-
-    const boundary = opt.fabric.boundary ?? []
-    const fabricBoundary: [number, number][] =
-      boundary.length >= 3
-        ? boundary.map(({ x, y }) => [x, y])
-        : [
-            [0, 0],
-            [opt.fabric.widthMm ?? 0, 0],
-            [opt.fabric.widthMm ?? 0, opt.fabric.lengthMm ?? 0],
-            [0, opt.fabric.lengthMm ?? 0],
-          ]
-
-    const piecesPoints = (opt.placements ?? [])
-      .filter((p) => p.polygon && p.polygon.length >= 3)
-      .map((p) => p.polygon.map(({ x, y }): [number, number] => [x, y]))
-
-    if (piecesPoints.length === 0 || fabricBoundary.length < 3) {
-      return { outOfBoundsCount: 0, overlapCount: 0, isIncomplete: false }
-    }
-
-    const validations = validateAllPiecesPlacement({
-      piecesPoints,
-      fabricBoundary,
-      totalAllowanceMm: opt.seamAllowanceMm + opt.cuttingAllowanceMm,
-    })
-
-    let outOfBoundsCount = 0
-    let overlapCount = 0
-    for (const result of validations) {
-      if (!result.valid) {
-        if (result.reason === 'out_of_bounds') outOfBoundsCount += 1
-        else overlapCount += 1
-      }
-    }
-
-    return {
-      outOfBoundsCount,
-      overlapCount,
-      isIncomplete: outOfBoundsCount > 0 || overlapCount > 0,
-    }
+    return opt
+      ? getOptimizationLayoutIssueSummary(opt)
+      : { outOfBoundsCount: 0, overlapCount: 0, isIncomplete: false }
   })
 
   const isLayoutIncomplete = computed(() => layoutIssueSummary.value.isIncomplete)
@@ -135,8 +141,6 @@ export function useOptimizationRun(
     const target = opt.placements[index]
     if (!target) return Promise.resolve(false)
 
-    const isValid = !isLayoutIncomplete.value
-
     const revision = ++syncRevision
     const runId = resourceId.value
 
@@ -147,7 +151,8 @@ export function useOptimizationRun(
         index,
         x,
         y,
-        isValid,
+        isValid: (updatedOptimization) =>
+          !getOptimizationLayoutIssueSummary(updatedOptimization).isIncomplete,
       })
       if (result.ok) {
         if (optimization.value && revision === syncRevision) {

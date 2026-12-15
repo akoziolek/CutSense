@@ -111,7 +111,7 @@ const rate = async (value: number) => {
       </template>
 
       <Button v-else variant="outline" size="sm" class="w-full rounded-lg" @click="handleSignIn">
-        {{ t('signInToRate') }}
+        {{ t('patterns.signInToRate') }}
       </Button>
     </PopoverContent>
   </Popover>

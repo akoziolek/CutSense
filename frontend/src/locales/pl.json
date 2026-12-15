@@ -369,7 +369,7 @@
     "minLengthValue": "{widthM}\u00A0m × {lengthM}\u00A0m",
     "calculating": "Obliczanie...",
     "calculationUnavailable": "Obliczenie niedostępne",
-    "signInToRate": "Zaloguj się, aby wystawić ocenę",
+    "signInToRate": "Zaloguj się, aby ocenić",
     "pieceList": {
       "piece": "Element",
       "pieceNumbered": "Element {number}",

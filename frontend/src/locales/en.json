@@ -370,7 +370,7 @@
     "signInToRate": "Sign in to rate",
     "pieceList": {
       "piece": "Piece",
-      "pieceNumbered": "Element {number}",
+      "pieceNumbered": "Piece {number}",
       "grainline": "Grainline",
       "grainlineTitle": "Grainline: {angle}°",
       "normal": "Normal",
@@ -502,7 +502,7 @@
     "patternSource": "Choose pattern to generate layout for.",
     "patternLibrary": "Pattern library",
     "patternLoadFailed": "Could not load the pattern. Please try again.",
-    "pieceLabel": "Element #{number}{copy}",
+    "pieceLabel": "Piece #{number}{copy}",
     "pieceNeedsCopy": "Add at least one copy or remove this piece.",
     "skipped": "Skipped",
     "pieceCopyRangeError": "Enter a number between {min} and {max}.",

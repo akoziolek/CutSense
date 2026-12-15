@@ -81,10 +81,9 @@ jobs:
           context: ${{ matrix.context }}
           target: production
           push: true
+          no-cache: true
           build-args: |
             VITE_API_URL=${{ vars.VITE_API_URL }}
           tags: |
             ${{ secrets.ACR_LOGIN_SERVER }}/${{ matrix.name }}:${{ github.sha }}
             ${{ secrets.ACR_LOGIN_SERVER }}/${{ matrix.name }}:latest
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}

@@ -7,7 +7,12 @@ import {
   toPostgisBoundary,
   toImagePercentBoundary,
 } from './geometry'
-import { getPolygonAreaMm2, getPolygonCentroidPct, getPolygonEdges } from './geometry/polygons'
+import {
+  getPolygonAreaMm2,
+  getPolygonCentroidPct,
+  getPolygonEdges,
+  isPolygonSelfIntersecting,
+} from './geometry/polygons'
 
 describe('geometry bounds', () => {
   it('uses the combined fabric and placement bounds as the canvas origin', () => {
@@ -60,6 +65,123 @@ describe('coordinate conversions', () => {
 })
 
 describe('polygon helpers', () => {
+  it('accepts the live irregular pattern shape', () => {
+    expect(isPolygonSelfIntersecting([
+      { pctX: 94.944, pctY: 3.044 },
+      { pctX: 50.387, pctY: 7.609 },
+      { pctX: 28.884, pctY: 17.826 },
+      { pctX: 68.21, pctY: 80.436 },
+    ])).toBe(false)
+  })
+
+  it('accepts a valid irregular polygon from the editor', () => {
+    expect(isPolygonSelfIntersecting([
+      { pctX: 18, pctY: 28 },
+      { pctX: 82, pctY: 28 },
+      { pctX: 88, pctY: 48 },
+      { pctX: 74, pctY: 70 },
+      { pctX: 42, pctY: 88 },
+      { pctX: 14, pctY: 88 },
+    ])).toBe(false)
+  })
+
+  it('accepts standard and small valid triangles', () => {
+    expect(isPolygonSelfIntersecting([
+      { pctX: 20, pctY: 20 },
+      { pctX: 80, pctY: 20 },
+      { pctX: 50, pctY: 80 },
+    ])).toBe(false)
+
+    expect(isPolygonSelfIntersecting([
+      { pctX: 10, pctY: 10 },
+      { pctX: 10.000001, pctY: 10 },
+      { pctX: 10, pctY: 10.000001 },
+    ])).toBe(false)
+  })
+
+  it('detects bowtie polygons', () => {
+    expect(isPolygonSelfIntersecting([
+      { pctX: 0, pctY: 0 },
+      { pctX: 100, pctY: 100 },
+      { pctX: 0, pctY: 100 },
+      { pctX: 100, pctY: 0 },
+    ])).toBe(true)
+
+    expect(isPolygonSelfIntersecting([
+      { pctX: 0, pctY: 0 },
+      { pctX: 100, pctY: 0 },
+      { pctX: 100, pctY: 100 },
+      { pctX: 0, pctY: 100 },
+    ])).toBe(false)
+  })
+
+  it('accepts valid concave polygons and polygons with collinear non-vertex edges', () => {
+    expect(isPolygonSelfIntersecting([
+      { pctX: 0, pctY: 0 },
+      { pctX: 100, pctY: 0 },
+      { pctX: 100, pctY: 100 },
+      { pctX: 50, pctY: 50 },
+      { pctX: 0, pctY: 100 },
+    ])).toBe(false)
+
+    expect(isPolygonSelfIntersecting([
+      { pctX: 0, pctY: 0 },
+      { pctX: 50, pctY: 0 },
+      { pctX: 100, pctY: 0 },
+      { pctX: 100, pctY: 100 },
+      { pctX: 0, pctY: 100 },
+    ])).toBe(false)
+  })
+
+  it('detects touching, overlapping, duplicate, and degenerate vertices', () => {
+    expect(isPolygonSelfIntersecting([
+      { pctX: 0, pctY: 0 },
+      { pctX: 100, pctY: 0 },
+      { pctX: 50, pctY: 50 },
+      { pctX: 0, pctY: 100 },
+      { pctX: 50, pctY: 0 },
+    ])).toBe(true)
+
+    expect(isPolygonSelfIntersecting([
+      { pctX: 0, pctY: 0 },
+      { pctX: 100, pctY: 0 },
+      { pctX: 50, pctY: 50 },
+      { pctX: 50, pctY: 50 },
+      { pctX: 0, pctY: 100 },
+    ])).toBe(true)
+
+    expect(isPolygonSelfIntersecting([
+      { pctX: 0, pctY: 0 },
+      { pctX: 100, pctY: 0 },
+      { pctX: 50, pctY: 50 },
+      { pctX: 100, pctY: 100 },
+      { pctX: 50, pctY: 50 },
+    ])).toBe(true)
+
+    expect(isPolygonSelfIntersecting([
+      { pctX: 0, pctY: 0 },
+      { pctX: 50, pctY: 0 },
+      { pctX: 50, pctY: 0 },
+      { pctX: 100, pctY: 0 },
+    ])).toBe(true)
+
+    expect(isPolygonSelfIntersecting([
+      { pctX: 0, pctY: 0 },
+      { pctX: 100, pctY: 0 },
+      { pctX: 50, pctY: 0 },
+    ])).toBe(true)
+
+    expect(isPolygonSelfIntersecting([
+      { pctX: 25, pctY: 25 },
+      { pctX: 25, pctY: 25 },
+      { pctX: 25, pctY: 25 },
+    ])).toBe(true)
+
+    expect(isPolygonSelfIntersecting([
+      { pctX: 0, pctY: 0 },
+      { pctX: 100, pctY: 0 },
+    ])).toBe(true)
+  })
   it('returns zero area for fewer than three points and calculates rectangular area', () => {
     expect(getPolygonAreaMm2([])).toBe(0)
     expect(getPolygonAreaMm2([[0, 0], [10, 0]])).toBe(0)

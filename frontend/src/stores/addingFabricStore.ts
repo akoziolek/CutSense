@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { get, set, del } from 'idb-keyval'
 import type { Point2D } from '@/types/geometry'
 import type { FabricDetails, FabricConfig } from '@/types/fabric'
+import { isPolygonSelfIntersecting } from '@/utils/geometry'
 
 const STORAGE_FILE_KEY = 'adding_fabric_file'
 const STORAGE_CONFIG_KEY = 'adding_fabric_config'
@@ -172,7 +173,8 @@ export const useFabricAddingStore = defineStore('addingFabric', () => {
     const hasValidShape =
       Array.isArray(config.value.shapes) &&
       Array.isArray(config.value.shapes[0]) &&
-      config.value.shapes[0].length >= 3
+      config.value.shapes[0].length >= 3 &&
+      !isPolygonSelfIntersecting(config.value.shapes[0])
     const hasValidScale = typeof config.value.pxPerMm === 'number' && config.value.pxPerMm > 0
 
     const hasImageDimensions = config.value.imageWidth > 0 && config.value.imageHeight > 0
@@ -185,6 +187,14 @@ export const useFabricAddingStore = defineStore('addingFabric', () => {
       hasImageDimensions
     )
   })
+  const hasInvalidShape = computed(() => {
+    const shape = config.value.shapes[0]
+    return Boolean(
+      Array.isArray(shape) &&
+        shape.length >= 3 &&
+        isPolygonSelfIntersecting(shape),
+    )
+  })
 
   return {
     file,
@@ -194,6 +204,7 @@ export const useFabricAddingStore = defineStore('addingFabric', () => {
     isHydrated,
     isFileLoaded,
     isShapeConfigured,
+    hasInvalidShape,
     setFile,
     replaceAnalyzedFile,
     updateDetails,

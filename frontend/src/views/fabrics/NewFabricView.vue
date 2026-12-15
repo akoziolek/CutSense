@@ -42,7 +42,10 @@ const validStep = computed(() => {
   if (requestedStep >= 2 && !fabricStore.file) {
     return 1
   }
-  if (requestedStep >= 3 && !fabricStore.isShapeConfigured) {
+  if (
+    requestedStep >= 3 &&
+    (!fabricStore.isShapeConfigured || fabricStore.hasInvalidShape)
+  ) {
     return 2
   }
 

@@ -10,6 +10,7 @@ import {
   PATTERN_SIZE,
 } from '@/types/pattern'
 import { useI18n } from 'vue-i18n'
+import { isPolygonSelfIntersecting } from '@/utils/geometry'
 
 const STORAGE_PHOTOS_KEY = 'adding_pattern_photos'
 const STORAGE_CONFIGS_KEY = 'adding_pattern_pieces'
@@ -399,6 +400,13 @@ export const usePatternAddingStore = defineStore('addingPattern', () => {
 
   const hasPhotos = computed(() => photos.value.length > 0)
   const hasPieces = computed(() => photoConfigs.value.some((p) => p.shapes.length > 0))
+  const hasInvalidShape = computed(() =>
+    photoConfigs.value.some((photo) =>
+      photo.shapes.some(
+        (shape) => shape.length >= 3 && isPolygonSelfIntersecting(shape),
+      ),
+    ),
+  )
 
   return {
     photos,
@@ -409,6 +417,7 @@ export const usePatternAddingStore = defineStore('addingPattern', () => {
     isHydrated,
     hasPhotos,
     hasPieces,
+    hasInvalidShape,
     setPhotos,
     setPhotoShapes,
     setPhotoAnalyzing,

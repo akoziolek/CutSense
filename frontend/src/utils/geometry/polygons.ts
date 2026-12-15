@@ -66,6 +66,98 @@ export function getPolygonEdges(
   })
 }
 
+export function isPolygonSelfIntersecting(points: Point2D[]): boolean {
+  if (points.length < 3) return true
+
+  if (points.some((point) =>
+    !Number.isFinite(point.pctX) || !Number.isFinite(point.pctY),
+  )) {
+    return true
+  }
+
+  const EPSILON = 1e-9
+  const uniqueVertices = new Set<string>()
+  let area2 = 0
+
+  for (let i = 0; i < points.length; i++) {
+    const current = points[i]!
+    const next = points[(i + 1) % points.length]!
+
+    const currentKey = `${current.pctX},${current.pctY}`
+    uniqueVertices.add(currentKey)
+
+    if (
+      Math.abs(current.pctX - next.pctX) <= EPSILON &&
+      Math.abs(current.pctY - next.pctY) <= EPSILON
+    ) {
+      return true
+    }
+
+    area2 += current.pctX * next.pctY - next.pctX * current.pctY
+  }
+
+  if (uniqueVertices.size < 3 || area2 === 0) return true
+
+  const cross = (
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+  ): number => (b.pctX - a.pctX) * (c.pctY - a.pctY) -
+    (b.pctY - a.pctY) * (c.pctX - a.pctX)
+
+  const onSegment = (a: Point2D, b: Point2D, point: Point2D): boolean =>
+    point.pctX >= Math.min(a.pctX, b.pctX) - EPSILON &&
+    point.pctX <= Math.max(a.pctX, b.pctX) + EPSILON &&
+    point.pctY >= Math.min(a.pctY, b.pctY) - EPSILON &&
+    point.pctY <= Math.max(a.pctY, b.pctY) + EPSILON &&
+    Math.abs(cross(a, b, point)) <= EPSILON
+
+  const segmentsIntersect = (
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+    d: Point2D,
+  ): boolean => {
+    const abC = cross(a, b, c)
+    const abD = cross(a, b, d)
+    const cdA = cross(c, d, a)
+    const cdB = cross(c, d, b)
+
+    if (
+      ((abC > EPSILON && abD < -EPSILON) || (abC < -EPSILON && abD > EPSILON)) &&
+      ((cdA > EPSILON && cdB < -EPSILON) || (cdA < -EPSILON && cdB > EPSILON))
+    ) {
+      return true
+    }
+
+    if (Math.abs(abC) <= EPSILON && onSegment(a, b, c)) return true
+    if (Math.abs(abD) <= EPSILON && onSegment(a, b, d)) return true
+    if (Math.abs(cdA) <= EPSILON && onSegment(c, d, a)) return true
+    if (Math.abs(cdB) <= EPSILON && onSegment(c, d, b)) return true
+
+    return false
+  }
+
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i]!
+    const b = points[(i + 1) % points.length]!
+
+    for (let j = i + 1; j < points.length; j++) {
+      const adjacent =
+        j === i + 1 ||
+        (i === 0 && j === points.length - 1)
+
+      if (adjacent) continue
+
+      const c = points[j]!
+      const d = points[(j + 1) % points.length]!
+      if (segmentsIntersect(a, b, c, d)) return true
+    }
+  }
+
+  return false
+}
+
 export function getPolygonAreaMm2(pts: [number, number][]): number {
   if (pts.length < 3) return 0
   let area2 = 0

@@ -303,6 +303,10 @@
     "noItems": "Brak wykrojów",
     "plural": "wykrojów",
     "loadFailed": "Nie udało się wczytać wykroju. Spróbuj ponownie.",
+    "ratingSaved": "Zapisano ocenę",
+    "ratingUpdated": "Zaktualizowano ocenę",
+    "ratingSaveError": "Nie udało się zapisać oceny",
+    "ratingTryAgain": "Spróbuj ponownie.",
     "updateFailed": "Nie udało się zaktualizować wykroju. Spróbuj ponownie.",
     "noEditAccess": "Nie masz uprawnień do edycji tego wykroju.",
     "thisPattern": "tego wykroju",
@@ -365,7 +369,7 @@
     "minLengthValue": "{widthM}\u00A0m × {lengthM}\u00A0m",
     "calculating": "Obliczanie...",
     "calculationUnavailable": "Obliczenie niedostępne",
-    "signInToRate": "Zaloguj się, aby wystawić ocenę",
+    "signInToRate": "Zaloguj się, aby ocenić",
     "pieceList": {
       "piece": "Element",
       "pieceNumbered": "Element {number}",
@@ -620,6 +624,7 @@
   },
   "spatial": {
     "noImage": "Brak obrazu. Najpierw prześlij zdjęcie.",
+    "selfIntersectingShape": "Wykryto samoprzecinający kształt. Popraw obrys przed kontynuacją.",
     "editTool": "Narzędzie edycji",
     "panTool": "Narzędzie przesuwania",
     "toggleLabels": "Przełącz etykiety",

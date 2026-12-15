@@ -203,7 +203,7 @@ const updateQuantity = (pieceId: string, field: 'normal' | 'mirrored', rawVal: s
     <FormFloatingActions
       :cancel-label="$t('common.actions.cancel')"
       :next-label="$t('common.actions.nextStep')"
-      :disabled="patternStore.pieces.length === 0"
+      :disabled="patternStore.pieces.length === 0 || patternStore.hasInvalidShape"
       @cancel="emit('cancel')"
       @next="emit('next')"
     />

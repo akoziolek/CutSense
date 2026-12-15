@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch, nextTick } from 'vue'
+import { computed, onMounted, ref, watch, nextTick } from 'vue'
 import { toast } from 'vue-sonner'
 import { useFabricAddingStore } from '@/stores/addingFabricStore'
 import { useSpatialWorkspace } from '@/composables/spatial/useSpatialWorkspace'
@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import BaseModal from '@/components/common/BaseModal.vue'
 import { useI18n } from 'vue-i18n'
 import { useFabricBoundaryAnalysis } from '@/composables/wizards/useFabricWizard'
+import { isPolygonSelfIntersecting } from '@/utils/geometry'
 
 const emit = defineEmits<{
   (e: 'next'): void
@@ -60,6 +61,10 @@ const {
   currentThreadAngle: ref(fabricStore.config.threadAngle),
   allowMultipleShapes: false,
 })
+
+const hasInvalidShape = computed(() =>
+  points.value.length >= 3 && isPolygonSelfIntersecting(points.value),
+)
 
 const loadSavedConfig = () => {
   if (!fabricStore.isHydrated) return
@@ -129,6 +134,8 @@ const handleImageLoaded = (image?: HTMLImageElement) => {
 }
 
 const handleSubmit = async () => {
+  if (hasInvalidShape.value) return
+
   if (!fabricStore.file) {
     toast.error(t('fabrics.photoNotReady'))
     return
@@ -214,37 +221,48 @@ onMounted(() => {
       </div>
     </div>
 
-    <div v-else class="flex flex-col lg:flex-row items-start gap-6">
-      <SpatialWorkspace
-        ref="workspaceRef"
-        v-model:active-tool="activeTool"
-        v-model:zoom-level="zoomLevel"
-        v-model:canvas-offset="canvasOffset"
-        :image-url="fabricStore.previewUrl"
-        :shapes="[points]"
-        :all-shapes-edges="[edges]"
-        :preview-point="previewPoint"
-        :preview-neighbors="previewNeighbors"
-        :selected-edge-index="selectedEdgeIndex"
-        :selected-point-index="selectedPointIndex"
-        :can-delete="canDelete"
-        :rotation="imageRotation"
-        :is-move-mode="isMoveMode"
-        :is-dragging-canvas="isDraggingCanvas"
-        :is-interactive-dragging="isInteractiveDragging"
-        @activate-and-select-edge="({ edgeIndex, event }) => handleEdgeMouseDown(edgeIndex, event)"
-        @select-point="
-          (idx) => {
-            selectedPointIndex = idx
-            selectedEdgeIndex = null
-          }
-        "
-        @activate-and-drag-point="({ pointIndex, event }) => startDragPoint(pointIndex, event)"
-        @delete-selected="deleteSelected"
-        @image-loaded="handleImageLoaded"
-        @canvas-drag-start="startCanvasDrag"
-        @reset-canvas="resetCanvasPosition"
-      />
+    <div v-else>
+      <div class="flex flex-col lg:flex-row items-start gap-6">
+        <div class="flex-1 w-full">
+          <SpatialWorkspace
+            ref="workspaceRef"
+            v-model:active-tool="activeTool"
+            v-model:zoom-level="zoomLevel"
+            v-model:canvas-offset="canvasOffset"
+            :image-url="fabricStore.previewUrl"
+            :shapes="[points]"
+            :all-shapes-edges="[edges]"
+            :preview-point="previewPoint"
+            :preview-neighbors="previewNeighbors"
+            :selected-edge-index="selectedEdgeIndex"
+            :selected-point-index="selectedPointIndex"
+            :can-delete="canDelete"
+            :rotation="imageRotation"
+            :is-move-mode="isMoveMode"
+            :is-dragging-canvas="isDraggingCanvas"
+            :is-interactive-dragging="isInteractiveDragging"
+            :invalid-shape-indexes="hasInvalidShape ? [0] : []"
+            @activate-and-select-edge="({ edgeIndex, event }) => handleEdgeMouseDown(edgeIndex, event)"
+            @select-point="
+              (idx) => {
+                selectedPointIndex = idx
+                selectedEdgeIndex = null
+              }
+            "
+            @activate-and-drag-point="({ pointIndex, event }) => startDragPoint(pointIndex, event)"
+            @delete-selected="deleteSelected"
+            @image-loaded="handleImageLoaded"
+            @canvas-drag-start="startCanvasDrag"
+            @reset-canvas="resetCanvasPosition"
+          />
+          <p
+            v-if="hasInvalidShape"
+            role="alert"
+            class="mt-2 text-sm text-red-600 text-left"
+          >
+            {{ $t('spatial.selfIntersectingShape') }}
+          </p>
+        </div>
 
       <FabricConfigSidebar
         v-model:zoomLevel="zoomLevel"
@@ -256,11 +274,12 @@ onMounted(() => {
         @resetLines="resetAll"
       />
     </div>
+    </div>
 
     <FormFloatingActions
       :cancel-label="$t('common.actions.cancel')"
       :next-label="$t('common.actions.next')"
-      :disabled="isAnalyzing || pxPerMm <= 0"
+      :disabled="isAnalyzing || pxPerMm <= 0 || hasInvalidShape"
       @cancel="emit('cancel')"
       @next="handleSubmit"
     />

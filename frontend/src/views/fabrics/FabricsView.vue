@@ -30,6 +30,7 @@ import { useSelection } from '@/composables/lists/useSelection'
 import BulkDeleteControls from '@/components/common/BulkDeleteControls.vue'
 import { useResourceTags } from '@/composables/resources/useResourceTags'
 import { useFabricsList } from '@/composables/fabrics/useFabricsLists'
+import { useAuth } from '@/stores/authStore'
 
 const PAGE_SIZE = 12
 const DEFAULT_SORT: FabricSort = 'date_desc'
@@ -47,6 +48,8 @@ const SEARCH_MAX = 100
 
 const route = useRoute()
 const router = useRouter()
+const { state: authState } = useAuth()
+const isLoggedIn = computed(() => !!authState.user)
 
 const sort = computed<FabricSort>(() => {
   const value = route.query.sort
@@ -123,7 +126,7 @@ const resetCriteria = () => {
   router.push({ query: { sort: route.query.sort } })
 }
 
-const { toggle: toggleFavourite } = useFavouriteToggle()
+const { toggle: toggleFavourite } = useFavouriteToggle('/fabrics')
 
 const {
   tags: availableTags,
@@ -152,7 +155,7 @@ const onBulkDeleted = () => {
 }
 
 watch(
-  [page, sort, filtersKey, search],
+  [page, sort, filtersKey, search, () => authState.user?.id],
   (_, __, onCleanup) => {
     const activeSignal = { active: true }
     onCleanup(() => {
@@ -211,6 +214,7 @@ const noSpinner =
         <ListFilterPopover
           :model-value="filters"
           :empty-filters="emptyFilters"
+          :show-favourites="isLoggedIn"
           :tags="availableTags"
           :tags-loading="tagsLoading"
           :tags-error="tagsError"
@@ -346,7 +350,8 @@ const noSpinner =
               :is-favourite="fabric.isFavourite"
               :selectable="selectionMode"
               :selected="isSelected(fabric.id)"
-              toggleable
+              :toggleable="isLoggedIn"
+              :show-favourite="isLoggedIn"
               @toggle-favourite="toggleFavourite(fabric)"
               @toggle-select="toggleSelect(fabric.id)"
               @long-press="selectFromGesture(fabric.id)"

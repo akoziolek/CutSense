@@ -304,6 +304,10 @@
     "noItems": "No patterns yet",
     "plural": "patterns",
     "loadFailed": "Could not load pattern. Please try again.",
+    "ratingSaved": "Rating saved",
+    "ratingUpdated": "Rating updated",
+    "ratingSaveError": "Could not save your rating",
+    "ratingTryAgain": "Please try again.",
     "updateFailed": "Could not update pattern. Please try again.",
     "noEditAccess": "You do not have access to edit this pattern.",
     "thisPattern": "this pattern",
@@ -622,6 +626,7 @@
   },
   "spatial": {
     "noImage": "No image loaded. Please upload an image first.",
+    "selfIntersectingShape": "Detected self intersecting shape. Fix the outline before continuing.",
     "editTool": "Edit tool",
     "panTool": "Pan tool",
     "toggleLabels": "Toggle labels",

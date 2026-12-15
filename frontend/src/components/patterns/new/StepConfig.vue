@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Loader2 } from 'lucide-vue-next'
 import type { Point2D, PolygonEdge } from '@/types/geometry'
 import { usePatternBoundaryAnalysis } from '@/composables/wizards/usePatternWizard'
+import { isPolygonSelfIntersecting } from '@/utils/geometry'
 
 
 const emit = defineEmits<{
@@ -147,11 +148,24 @@ const handleActivateShape = (shapeIndex: number) => {
   }
 }
 
+const handleSubmit = () => {
+  if (patternStore.hasInvalidShape) return
+  emit('next')
+}
+
 const allWorkspaceShapes = computed(() => {
   return currentShapes.value.map((shape, idx) =>
     idx === activeShapeIndex.value ? points.value : shape,
   )
 })
+
+const invalidShapeIndexes = computed(() =>
+  allWorkspaceShapes.value
+    .map((shape, index) =>
+      shape.length >= 3 && isPolygonSelfIntersecting(shape) ? index : -1,
+    )
+    .filter((index) => index >= 0),
+)
 
 const allShapesEdges = computed<PolygonEdge[][]>(() => {
   return allWorkspaceShapes.value.map((shape) => calculateEdgesForShape(shape, pxPerMm.value))
@@ -368,7 +382,10 @@ onMounted(() => {
       </div>
     </div>
 
-    <div v-else class="flex flex-col lg:flex-row items-start gap-4">
+    <div v-else>
+      <div
+        class="flex flex-col lg:flex-row items-start gap-4"
+      >
       <PatternPhotosSidebar
         :preview-urls="patternStore.previewUrls"
         :photos="patternStore.photos"
@@ -402,6 +419,7 @@ onMounted(() => {
           :is-interactive-dragging="isInteractiveDragging"
           :drawing-points="drawingPoints"
           :is-near-start-point="isNearStartPoint"
+          :invalid-shape-indexes="invalidShapeIndexes"
           @activate-shape="handleActivateShape"
           @activate-and-drag-point="handleActivateAndDragPoint"
           @activate-and-select-edge="handleActivateAndSelectEdge"
@@ -410,6 +428,13 @@ onMounted(() => {
           @image-loaded="handleImageLoaded"
           @canvas-drag-start="startCanvasDrag"
         />
+        <p
+          v-if="patternStore.hasInvalidShape"
+          role="alert"
+          class="mt-2 text-sm text-red-600 text-left"
+        >
+          {{ $t('spatial.selfIntersectingShape') }}
+        </p>
       </div>
 
       <PatternConfigSidebar
@@ -424,11 +449,12 @@ onMounted(() => {
       <FormFloatingActions
         :cancel-label="$t('common.actions.cancel')"
         :next-label="$t('common.actions.next')"
-        :disabled="pxPerMm <= 0 || points.length === 0"
+        :disabled="pxPerMm <= 0 || points.length === 0 || patternStore.hasInvalidShape"
         :keyboard="drawingPoints.length === 0"
         @cancel="emit('cancel')"
-        @next="emit('next')"
+        @next="handleSubmit"
       />
+    </div>
     </div>
 
     <BaseModal

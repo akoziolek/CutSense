@@ -22,6 +22,10 @@ vi.mock('@/stores/authStore', () => ({
   login: vi.fn(),
 }))
 
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: (key: string) => key }),
+}))
+
 const apiMock = vi.mocked(api)
 
 afterEach(() => {
@@ -40,7 +44,7 @@ describe('usePatternRating', () => {
       method: 'PUT',
       body: JSON.stringify({ rating: 4 }),
     })
-    expect(toast.success).toHaveBeenCalledWith('Rating saved')
+    expect(toast.success).toHaveBeenCalledWith('patterns.ratingSaved')
     expect(pending.value).toBe(false)
   })
 
@@ -67,8 +71,8 @@ describe('usePatternRating', () => {
 
     await expect(rate(12, 3, null)).resolves.toBeNull()
 
-    expect(toast.error).toHaveBeenCalledWith('Could not save your rating', {
-      description: 'Please try again.',
+    expect(toast.error).toHaveBeenCalledWith('patterns.ratingSaveError', {
+      description: 'patterns.ratingTryAgain',
     })
     expect(pending.value).toBe(false)
   })

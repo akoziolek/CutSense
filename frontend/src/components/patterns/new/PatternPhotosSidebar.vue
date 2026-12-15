@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { Loader2, PanelLeftClose, PanelLeftOpen, Images } from 'lucide-vue-next'
 import type { PatternPhotoData } from '@/types/pattern'
 import AppImage from '@/components/common/AppImage.vue'
+import { isPolygonSelfIntersecting } from '@/utils/geometry'
 
 const props = defineProps<{
   previewUrls: string[]
@@ -30,6 +31,17 @@ watch(
 const handlePhotoHeaderClick = (photoIdx: number) => {
   expandedPhotoIndex.value = photoIdx
   emit('selectPhotoAndShape', photoIdx, 0)
+}
+
+const hasInvalidShape = (photoIdx: number, shapeIdx?: number) => {
+  const shapes = props.photoConfigs[photoIdx]?.shapes || []
+  if (typeof shapeIdx === 'number') {
+    const shape = shapes[shapeIdx]
+    return Boolean(shape && shape.length >= 3 && isPolygonSelfIntersecting(shape))
+  }
+  return shapes.some(
+    (shape) => shape.length >= 3 && isPolygonSelfIntersecting(shape),
+  )
 }
 </script>
 
@@ -67,10 +79,12 @@ const handlePhotoHeaderClick = (photoIdx: number) => {
         class="transition-all duration-200"
         :class="[
           isCollapsed
-            ? 'lg:bg-transparent lg:p-0 lg:flex lg:justify-center'
-            : props.activePhotoIndex === photoIdx
-              ? 'rounded-lg border border-brand-violet bg-brand-violet/40 dark:bg-brand-violet shadow-md  overflow-hidden'
-              : 'rounded-lg border border-border/30 bg-muted/20 hover:bg-muted/40 hover:border-violet-400/40 hover:shadow-violet-500/15 overflow-hidden',
+            ? 'lg:bg-transparent lg:p-0 lg:flex lg:justify-center lg:rounded-lg lg:overflow-hidden'
+            : hasInvalidShape(photoIdx)
+              ? 'rounded-lg border-2 border-red-600 bg-red-50/70 dark:bg-red-950/30 shadow-md overflow-hidden'
+              : props.activePhotoIndex === photoIdx
+                ? 'rounded-lg border border-brand-violet bg-brand-violet/40 dark:bg-brand-violet shadow-md overflow-hidden'
+                : 'rounded-lg border border-border/30 bg-muted/20 hover:bg-muted/40 hover:border-violet-400/40 hover:shadow-violet-500/15 overflow-hidden',
         ]"
       >
         <div v-if="isCollapsed" class="hidden lg:flex p-0.5 items-center justify-center">
@@ -78,7 +92,9 @@ const handlePhotoHeaderClick = (photoIdx: number) => {
             type="button"
             class="relative w-10 h-10 size-10 aspect-square shrink-0 rounded-lg cursor-pointer transition-all duration-200 block"
             :class="[
-              props.activePhotoIndex === photoIdx
+              hasInvalidShape(photoIdx)
+                ? 'p-[2px] border-2 border-red-600 rounded-lg bg-red-600 scale-105'
+                : props.activePhotoIndex === photoIdx
                 ? 'p-[2px] bg-violet-600 shadow-md shadow-violet-500/30 scale-105'
                 : 'p-[1px] bg-border/60 opacity-75 hover:opacity-100 hover:bg-violet-400 hover:scale-105',
             ]"
@@ -146,9 +162,11 @@ const handlePhotoHeaderClick = (photoIdx: number) => {
               :key="shapeIdx"
               class="group flex items-center justify-between px-2 py-1 rounded-md text-xs font-inter transition-all cursor-pointer"
               :class="
-                props.activePhotoIndex === photoIdx && props.activeShapeIndex === shapeIdx
-                  ? 'bg-violet-300 text-black font-semibold shadow-2xs'
-                  : 'hover:bg-violet-500/10 text-muted-foreground hover:text-violet-700'
+                hasInvalidShape(photoIdx, shapeIdx)
+                  ? 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300 font-semibold'
+                  : props.activePhotoIndex === photoIdx && props.activeShapeIndex === shapeIdx
+                    ? 'bg-violet-300 text-black font-semibold shadow-2xs'
+                    : 'hover:bg-violet-500/10 text-muted-foreground hover:text-violet-700'
               "
               @click="emit('selectPhotoAndShape', photoIdx, shapeIdx)"
               @mouseenter="emit('hoverShape', shapeIdx)"

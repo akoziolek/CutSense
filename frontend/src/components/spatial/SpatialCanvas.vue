@@ -25,6 +25,7 @@ const props = withDefaults(
     isInteractiveDragging?: boolean
     drawingPoints?: Point2D[]
     isNearStartPoint?: boolean
+    invalidShapeIndexes?: number[]
   }>(),
   {
     imageUrl: null,
@@ -45,6 +46,7 @@ const props = withDefaults(
     isInteractiveDragging: false,
     drawingPoints: () => [],
     isNearStartPoint: false,
+    invalidShapeIndexes: () => [],
   },
 )
 
@@ -250,7 +252,9 @@ defineExpose({
               v-if="shape.length >= 3"
               :points="toSvgPoints(shape)"
               :class="[
-                shapeIdx === activeShapeIndex
+                props.invalidShapeIndexes.includes(shapeIdx)
+                  ? 'fill-red-500/20 transition-colors'
+                  : shapeIdx === activeShapeIndex
                   ? shapeIdx === hoveredShapeIndex
                     ? 'fill-violet-500/30 transition-colors'
                     : 'fill-violet-500/15 transition-colors'
@@ -287,7 +291,9 @@ defineExpose({
                 :x2="shape[(pointIdx + 1) % shape.length]!.pctX"
                 :y2="shape[(pointIdx + 1) % shape.length]!.pctY"
                 :class="[
-                  shapeIdx === activeShapeIndex && selectedEdgeIndex === pointIdx
+                  props.invalidShapeIndexes.includes(shapeIdx)
+                    ? 'stroke-red-600 stroke-2'
+                    : shapeIdx === activeShapeIndex && selectedEdgeIndex === pointIdx
                     ? 'stroke-violet-600 stroke-2'
                     : shapeIdx === activeShapeIndex
                       ? 'stroke-violet-500 stroke-1.5'

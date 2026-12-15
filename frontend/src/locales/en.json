@@ -626,6 +626,7 @@
   },
   "spatial": {
     "noImage": "No image loaded. Please upload an image first.",
+    "selfIntersectingShape": "Detected self intersecting shape. Fix the outline before continuing.",
     "editTool": "Edit tool",
     "panTool": "Pan tool",
     "toggleLabels": "Toggle labels",

@@ -624,6 +624,7 @@
   },
   "spatial": {
     "noImage": "Brak obrazu. Najpierw prześlij zdjęcie.",
+    "selfIntersectingShape": "Wykryto samoprzecinający kształt. Popraw obrys przed kontynuacją.",
     "editTool": "Narzędzie edycji",
     "panTool": "Narzędzie przesuwania",
     "toggleLabels": "Przełącz etykiety",

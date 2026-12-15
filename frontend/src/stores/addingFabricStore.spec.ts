@@ -64,6 +64,25 @@ describe('fabric adding store', () => {
     expect(store.isShapeConfigured).toBe(false)
   })
 
+  it('detects a persisted self-intersecting fabric shape', async () => {
+    const store = useFabricAddingStore()
+    await store.setFile(new File(['image'], 'fabric.png', { type: 'image/png' }))
+    await store.updateConfig({
+      shapes: [[
+        { pctX: 10, pctY: 10 },
+        { pctX: 90, pctY: 90 },
+        { pctX: 10, pctY: 90 },
+        { pctX: 90, pctY: 10 },
+      ]],
+      pxPerMm: 2,
+      imageWidth: 100,
+      imageHeight: 50,
+    }, true)
+
+    expect(store.hasInvalidShape).toBe(true)
+    expect(store.isShapeConfigured).toBe(false)
+  })
+
   it('restores legacy points and reset removes all state', async () => {
     storage.set('adding_fabric_file', new File(['image'], 'fabric.png', { type: 'image/png' }))
     storage.set('adding_fabric_config', {

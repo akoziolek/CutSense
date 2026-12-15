@@ -56,7 +56,10 @@ const validStep = computed(() => {
   if (requestedStep >= 2 && !patternStore.hasPhotos) {
     return 1
   }
-  if (requestedStep >= 3 && !patternStore.hasPieces) {
+  if (
+    requestedStep >= 3 &&
+    (!patternStore.hasPieces || patternStore.hasInvalidShape)
+  ) {
     return 2
   }
 

@@ -30,6 +30,7 @@ const props = withDefaults(
     isInteractiveDragging?: boolean
     drawingPoints?: Point2D[]
     isNearStartPoint?: boolean
+    invalidShapeIndexes?: number[]
   }>(),
   {
     imageUrl: null,
@@ -50,6 +51,7 @@ const props = withDefaults(
     isInteractiveDragging: false,
     drawingPoints: () => [],
     isNearStartPoint: false,
+    invalidShapeIndexes: () => [],
   },
 )
 
@@ -115,6 +117,7 @@ defineExpose({
         :is-interactive-dragging="isInteractiveDragging"
         :drawing-points="props.drawingPoints"
         :is-near-start-point="props.isNearStartPoint"
+        :invalid-shape-indexes="props.invalidShapeIndexes"
         @activate-shape="(idx) => emit('activateShape', idx)"
         @activate-and-drag-point="emit('activateAndDragPoint', $event)"
         @activate-and-select-edge="emit('activateAndSelectEdge', $event)"

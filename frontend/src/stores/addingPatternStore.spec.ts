@@ -62,6 +62,20 @@ describe('pattern adding store', () => {
     expect(store.photoConfigs[0]?.imageHeight).toBe(0)
   })
 
+  it('detects a self-intersecting shape across all pattern photos', async () => {
+    const store = usePatternAddingStore()
+    await store.setPhotos([new File(['image'], 'pattern.png', { type: 'image/png' })])
+
+    store.setPhotoShapes(0, [[
+      { pctX: 10, pctY: 10 },
+      { pctX: 90, pctY: 90 },
+      { pctX: 10, pctY: 90 },
+      { pctX: 90, pctY: 10 },
+    ]])
+
+    expect(store.hasInvalidShape).toBe(true)
+  })
+
   it('preserves existing shape configuration when the same photo is reused', async () => {
     const store = usePatternAddingStore()
     const photo = new File(['image'], 'pattern.png', { type: 'image/png' })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Star } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -26,13 +26,22 @@ const open = ref(false)
 const hovered = ref<number | null>(null)
 const { pending, rate: saveRating, signIn: handleSignIn } = usePatternRating()
 
-const shown = computed(() => hovered.value ?? props.userRating ?? 0)
+const shown = computed(() => (open.value ? hovered.value : null) ?? props.userRating ?? 0)
 const average = computed(() => Number(props.starAverage))
 const averageLabel = computed(() => `(${average.value.toFixed(2)})`)
+
+const clearHoverPreview = () => {
+  hovered.value = null
+}
+
+watch(open, () => {
+  clearHoverPreview()
+})
 
 const rate = async (value: number) => {
   const result = await saveRating(props.patternId, value, props.userRating)
   if (result) {
+    clearHoverPreview()
     emit('rated', result)
     open.value = false
   }
@@ -56,12 +65,17 @@ const rate = async (value: number) => {
         class="ml-4 inline-flex cursor-pointer items-center align-middle gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         :aria-label="isLoggedIn ? 'Rate this pattern' : 'Ratings'"
       >
-        <RatingStars :value="average" />
+        <RatingStars :value="props.userRating ?? 0" />
         <span class="text-sm text-muted-foreground">{{ averageLabel }}</span>
       </button>
     </PopoverTrigger>
 
-    <PopoverContent align="start" :side-offset="8" class="w-64 space-y-3">
+    <PopoverContent
+      align="start"
+      :side-offset="8"
+      class="w-64 space-y-3"
+      @mouseleave="clearHoverPreview"
+    >
       <p class="text-xs text-muted-foreground">
         {{ starCount }} {{ starCount === 1 ? 'rating' : 'ratings' }}
       </p>
@@ -74,7 +88,7 @@ const rate = async (value: number) => {
           role="radiogroup"
           aria-label="Your rating"
           class="flex items-center gap-1"
-          @mouseleave="hovered = null"
+          @mouseleave="clearHoverPreview"
         >
           <button
             v-for="star in STARS"
@@ -84,14 +98,12 @@ const rate = async (value: number) => {
             :aria-checked="userRating === star"
             :aria-label="`${star} ${star === 1 ? 'star' : 'stars'}`"
             :disabled="pending"
-            class="cursor-pointer rounded p-0.5 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+            class="group cursor-pointer rounded p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
             @mouseenter="hovered = star"
-            @focus="hovered = star"
-            @blur="hovered = null"
             @click="rate(star)"
           >
             <Star
-              class="size-7 text-foreground transition-colors"
+              class="size-7 text-foreground transition-colors group-hover:scale-110"
               :class="star <= shown ? 'fill-foreground' : ''"
             />
           </button>

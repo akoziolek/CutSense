@@ -18,9 +18,9 @@ const normalizeArea = (v: unknown): string | undefined => {
   return String(v).trim() || undefined
 }
 
-const toCm2 = (v: string): string => {
+const toMm2 = (v: string): string => {
   const n = Number(v)
-  return Number.isFinite(n) ? String(Math.round(n * 10000)) : ''
+  return Number.isFinite(n) ? String(Math.round(n * 1_000_000)) : ''
 }
 
 export const emptyFilters = (): FabricFilters => ({
@@ -40,8 +40,8 @@ export const filtersToQuery = (f: FabricFilters) => ({
 })
 export const filtersToApiParams = (f: FabricFilters) => {
   const params = baseToApiParams(f)
-  if (f.areaMin) params.areaMin = toCm2(f.areaMin)
-  if (f.areaMax) params.areaMax = toCm2(f.areaMax)
+  if (f.areaMin) params.areaMin = toMm2(f.areaMin)
+  if (f.areaMax) params.areaMax = toMm2(f.areaMax)
   return params
 }
 export const areaRangeError = (f: FabricFilters) =>

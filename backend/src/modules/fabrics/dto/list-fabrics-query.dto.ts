@@ -25,7 +25,7 @@ export class ListFabricsQueryDto extends FilterableListQueryDto {
   sort: FabricSortOption = FabricSortOption.DATE_DESC;
 
   @ApiPropertyOptional({
-    description: 'Minimum area (same unit as returned in "area")',
+    description: 'Minimum area in square millimeters',
     minimum: 0,
   })
   @IsOptional()
@@ -35,7 +35,7 @@ export class ListFabricsQueryDto extends FilterableListQueryDto {
   areaMin?: number;
 
   @ApiPropertyOptional({
-    description: 'Maximum area (same unit as returned in "area")',
+    description: 'Maximum area in square millimeters',
     minimum: 0,
   })
   @IsOptional()

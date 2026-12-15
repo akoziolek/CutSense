@@ -183,6 +183,13 @@
       "when": 1795620752424,
       "tag": "0025_add_grainline_col_to_optimization_results_tab",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797366573000,
+      "tag": "0026_backfill_pattern_min_fabric_size",
+      "breakpoints": true
     }
   ]
 }

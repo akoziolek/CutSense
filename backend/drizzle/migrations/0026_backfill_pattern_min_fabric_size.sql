@@ -1,0 +1,5 @@
+UPDATE "patterns" SET "min_fabric_length_mm" = 723, "min_fabric_width_mm" = 1400 WHERE "name" = 'Oversized Button-Down Shirt' AND ("min_fabric_length_mm" IS NULL OR "min_fabric_width_mm" IS NULL);--> statement-breakpoint
+UPDATE "patterns" SET "min_fabric_length_mm" = 319, "min_fabric_width_mm" = 1400 WHERE "name" = 'Pleated Suit Trousers' AND ("min_fabric_length_mm" IS NULL OR "min_fabric_width_mm" IS NULL);--> statement-breakpoint
+UPDATE "patterns" SET "min_fabric_length_mm" = 579, "min_fabric_width_mm" = 1400 WHERE "name" = 'Wrap Midi Dress' AND ("min_fabric_length_mm" IS NULL OR "min_fabric_width_mm" IS NULL);--> statement-breakpoint
+UPDATE "patterns" SET "min_fabric_length_mm" = 258, "min_fabric_width_mm" = 1400 WHERE "name" = 'Double-Breasted Wool Coat' AND ("min_fabric_length_mm" IS NULL OR "min_fabric_width_mm" IS NULL);--> statement-breakpoint
+UPDATE "patterns" SET "min_fabric_length_mm" = 565, "min_fabric_width_mm" = 1400 WHERE "name" = 'Draped Jersey Blouse' AND ("min_fabric_length_mm" IS NULL OR "min_fabric_width_mm" IS NULL);

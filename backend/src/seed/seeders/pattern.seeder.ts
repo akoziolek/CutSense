@@ -31,6 +31,8 @@ export async function seedPatterns(
       description: template.description,
       size: sizes[index % sizes.length],
       visibility: template.visibility ?? 'PRIVATE',
+      minFabricLengthMM: template.minFabricLengthMM,
+      minFabricWidthMM: template.minFabricWidthMM,
       starCount: 0,
       starAverage: '0',
       userId: users[index % users.length].id,

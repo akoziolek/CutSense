@@ -6,6 +6,8 @@ export const patternTemplates = [
     visibility: 'PUBLIC',
     imageWidthMm: 1000,
     imageHeightMm: 1000,
+    minFabricLengthMM: 723,
+    minFabricWidthMM: 1400,
   },
   {
     name: 'Pleated Suit Trousers',
@@ -14,6 +16,8 @@ export const patternTemplates = [
     visibility: 'PUBLIC',
     imageWidthMm: 607,
     imageHeightMm: 550,
+    minFabricLengthMM: 319,
+    minFabricWidthMM: 1400,
   },
   {
     name: 'Wrap Midi Dress',
@@ -21,6 +25,8 @@ export const patternTemplates = [
     visibility: 'PUBLIC',
     imageWidthMm: 640,
     imageHeightMm: 640,
+    minFabricLengthMM: 579,
+    minFabricWidthMM: 1400,
   },
   {
     name: 'Double-Breasted Wool Coat',
@@ -28,6 +34,8 @@ export const patternTemplates = [
       'Warm tailored coat with wide lapels, full lining, and a back vent. Pattern pieces account for heavy material thickness.',
     imageWidthMm: 772,
     imageHeightMm: 516,
+    minFabricLengthMM: 258,
+    minFabricWidthMM: 1400,
   },
   {
     name: 'Draped Jersey Blouse',
@@ -35,6 +43,8 @@ export const patternTemplates = [
       'Fitted top with a draped cowl neckline. Designed for high-stretch viscose knits.',
     imageWidthMm: 900,
     imageHeightMm: 898,
+    minFabricLengthMM: 565,
+    minFabricWidthMM: 1400,
   },
 ];
 
